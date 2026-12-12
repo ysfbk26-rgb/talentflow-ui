@@ -7,6 +7,14 @@
         learning paths.
       </p>
     </div>
+    @if (isTraining()) {
+      <div class="page-header__actions cluster">
+        <button appButton variant="secondary" type="button" (click)="openBulk(null)">
+          Bulk assign mandatory
+        </button>
+        <button appButton type="button" (click)="openCreate()">+ New course</button>
+      </div>
+    }
   </header>
 
   <app-data-table
@@ -65,6 +73,53 @@
     <ng-template appCell="active" [appCellOf]="courseRows()" let-course>
       <app-status-pill [status]="course.active ? 'ACTIVE' : 'INACTIVE'" />
     </ng-template>
+    <ng-template appCell="actions" [appCellOf]="courseRows()" let-course>
+      <div class="cluster">
+        @if (isTraining()) {
+          <button appButton size="sm" variant="ghost" type="button" (click)="openEdit(course)">
+            Edit
+          </button>
+          @if (course.active) {
+            <button appButton size="sm" variant="ghost" type="button" (click)="openBulk(course)">
+              Assign
+            </button>
+          }
+          <button
+            appButton
+            size="sm"
+            type="button"
+            [variant]="course.active ? 'danger' : 'secondary'"
+            [loading]="acting() === course.id"
+            (click)="toggleActive(course)"
+          >
+            {{ course.active ? 'Deactivate' : 'Activate' }}
+          </button>
+        }
+        @if (isManager() && course.active) {
+          <button
+            appButton
+            size="sm"
+            variant="secondary"
+            type="button"
+            (click)="assigning.set(course)"
+          >
+            Assign / Recommend
+          </button>
+        }
+        @if (isEmployee() && course.active && !course.paid) {
+          <button
+            appButton
+            size="sm"
+            variant="secondary"
+            type="button"
+            [loading]="acting() === course.id"
+            (click)="enrol(course)"
+          >
+            Self-enrol (free)
+          </button>
+        }
+      </div>
+    </ng-template>
   </app-data-table>
 
   <app-card
@@ -88,4 +143,17 @@
       </ng-template>
     </app-data-table>
   </app-card>
+
+  <app-course-form-dialog
+    [open]="formOpen()"
+    [course]="editing()"
+    (closed)="formOpen.set(false)"
+    (saved)="onSaved()"
+  />
+  <app-bulk-assign-dialog
+    [open]="bulkOpen()"
+    [initialCourseId]="bulkCourseId()"
+    (closed)="bulkOpen.set(false)"
+  />
+  <app-assign-dialog [course]="assigning()" (closed)="assigning.set(null)" />
 </div>

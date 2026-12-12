@@ -29,8 +29,11 @@ import {
 } from '../models/compliance.models';
 import { ComplianceApiService } from '../services/compliance-api.service';
 import { formatRate } from '../utils/kpi-format';
+import { saveBlob } from '../../../shared/utils/download';
+import { MyLearningPanelComponent } from '../components/my-learning-panel.component';
+import { AssignmentsApiService } from '../services/assignments-api.service';
 
-type ComplianceTab = 'obligations' | 'paths' | 'rules';
+type ComplianceTab = 'obligations' | 'learning' | 'paths' | 'rules';
 
 @Component({
   selector: 'app-compliance-page',
@@ -44,6 +47,7 @@ type ComplianceTab = 'obligations' | 'paths' | 'rules';
     AppKpiCardComponent,
     AppModalComponent,
     AppStatusPillComponent,
+    MyLearningPanelComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './compliance-page.component.html',
@@ -53,6 +57,12 @@ export class CompliancePageComponent {
   private readonly api = inject(ComplianceApiService);
   private readonly employeesApi = inject(EmployeesApiService);
   private readonly toasts = inject(ToastService);
+  private readonly assignmentsApi = inject(AssignmentsApiService);
+  protected readonly canExport = computed(() =>
+    this.auth.hasRole('EMPLOYEE', 'MANAGER', 'TRAINING'),
+  );
+  protected readonly isEmployeeRole = computed(() => this.auth.hasRole('EMPLOYEE'));
+  protected readonly exporting = signal(false);
   protected readonly auth = inject(AuthService);
 
   protected readonly isTraining = computed(() => this.auth.hasRole('TRAINING'));
@@ -266,6 +276,19 @@ export class CompliancePageComponent {
       const next = { ...d };
       delete next[key];
       return next;
+    });
+  }
+
+  /** AT14: role-scoped CSV with the current obligation filters. */
+  protected exportCsv(): void {
+    this.exporting.set(true);
+    this.assignmentsApi.exportObligations(this.query()).subscribe({
+      next: (blob) => {
+        this.exporting.set(false);
+        saveBlob(blob, 'compliance-obligations.csv');
+        this.toasts.success('Export ready', 'compliance-obligations.csv downloaded.');
+      },
+      error: () => this.exporting.set(false),
     });
   }
 }
