@@ -1,4 +1,7 @@
 :host {
+  border: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
   display: inline-flex;
   align-items: center;
   gap: var(--space-1-5);
@@ -16,6 +19,7 @@
   height: 6px;
   border-radius: 50%;
   background: currentColor;
+  box-shadow: 0 0 6px currentColor;
 }
 :host(.pill--compliant) {
   --pill-bg: var(--status-compliant-bg);

@@ -1,11 +1,11 @@
+@use 'styles/mixins' as *;
+
 :host {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-xs);
+  @include glass;
+  border-radius: var(--radius-2xl);
   overflow: hidden;
 }
 .header {

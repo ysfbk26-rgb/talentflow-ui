@@ -1,6 +1,7 @@
 // Global stylesheet entry point. Order matters:
-// tokens (raw scales) -> themes (semantic light/dark tokens) -> base -> primitives.
+// tokens (raw scales) -> themes (semantic light/dark tokens) -> base -> glass -> primitives.
 @use 'styles/tokens';
 @use 'styles/themes';
 @use 'styles/base';
+@use 'styles/glass';
 @use 'styles/primitives';

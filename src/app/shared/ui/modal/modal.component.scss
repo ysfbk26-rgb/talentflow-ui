@@ -1,3 +1,5 @@
+@use 'styles/mixins' as *;
+
 .modal {
   width: var(--modal-width, 560px);
   max-width: calc(100vw - 2rem);
@@ -16,7 +18,8 @@
 }
 .modal::backdrop {
   background: var(--bg-overlay);
-  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(8px) saturate(120%);
+  backdrop-filter: blur(8px) saturate(120%);
 }
 .modal[open] {
   animation: tf-modal-in var(--duration-base) var(--ease-standard);
@@ -25,10 +28,9 @@
   display: flex;
   flex-direction: column;
   max-height: calc(100dvh - 2rem);
-  background: var(--bg-elevated);
-  border: 1px solid var(--border-subtle);
+  @include glass(strong);
   border-radius: var(--radius-2xl);
-  box-shadow: var(--shadow-lg);
+  box-shadow: var(--glass-highlight), var(--shadow-lg);
   overflow: hidden;
 }
 .header {

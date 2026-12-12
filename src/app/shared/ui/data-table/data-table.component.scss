@@ -1,3 +1,5 @@
+@use 'styles/mixins' as *;
+
 :host {
   display: block;
   min-width: 0;
@@ -5,13 +7,14 @@
 .dt {
   display: flex;
   flex-direction: column;
-  background: var(--bg-surface);
+  background: transparent;
   border-radius: var(--radius-xl);
   overflow: hidden;
 }
+// Standalone tables are their own glass panel; inside a card they stay clear.
 .dt--bordered {
-  border: 1px solid var(--border-subtle);
-  box-shadow: var(--shadow-xs);
+  @include glass;
+  border-radius: var(--radius-2xl);
 }
 .toolbar {
   display: flex;

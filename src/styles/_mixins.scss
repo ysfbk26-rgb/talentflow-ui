@@ -26,3 +26,19 @@ $breakpoints: (
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+// Frosted-glass surface. $level: 'base' for cards/panels, 'strong' for
+// floating layers (modal, popover, toast, sidebar) that sit over content.
+@mixin glass($level: base) {
+  @if $level == strong {
+    background: var(--bg-elevated);
+    -webkit-backdrop-filter: var(--glass-blur-strong);
+    backdrop-filter: var(--glass-blur-strong);
+  } @else {
+    background: var(--glass-sheen), var(--bg-surface);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+  }
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+}

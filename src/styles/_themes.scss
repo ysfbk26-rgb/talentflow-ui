@@ -10,13 +10,38 @@
 [data-theme='light'] {
   color-scheme: light;
 
-  /* Surfaces */
-  --bg-page: var(--palette-slate-75);
-  --bg-surface: var(--palette-white);
-  --bg-surface-subtle: var(--palette-slate-50);
-  --bg-elevated: var(--palette-white);
-  --bg-hover: var(--palette-slate-100);
-  --bg-active: var(--palette-slate-200);
+  /* Surfaces (glass: translucent, the aurora behind shows through) */
+  --bg-page: #eef1fa;
+  --bg-surface: color-mix(in srgb, var(--palette-white) 52%, transparent);
+  --bg-surface-subtle: color-mix(in srgb, var(--palette-white) 38%, transparent);
+  --bg-elevated: color-mix(in srgb, var(--palette-white) 80%, transparent);
+  --bg-hover: color-mix(in srgb, var(--palette-indigo-500) 7%, transparent);
+  --bg-active: color-mix(in srgb, var(--palette-indigo-500) 12%, transparent);
+
+  /* Glass material */
+  --glass-blur: blur(22px) saturate(170%);
+  --glass-blur-strong: blur(32px) saturate(190%);
+  --glass-border: color-mix(in srgb, var(--palette-white) 70%, transparent);
+  --glass-edge: color-mix(in srgb, var(--palette-slate-900) 7%, transparent);
+  --glass-highlight: inset 0 1px 0 0 color-mix(in srgb, var(--palette-white) 90%, transparent);
+  --glass-shadow:
+    var(--glass-highlight), 0 0 0 1px var(--glass-edge),
+    0 10px 30px -12px color-mix(in srgb, var(--palette-indigo-800) 22%, transparent);
+  --glass-shadow-hover:
+    var(--glass-highlight), 0 0 0 1px var(--glass-edge),
+    0 18px 40px -14px color-mix(in srgb, var(--palette-indigo-700) 32%, transparent);
+  --glass-sheen: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--palette-white) 45%, transparent) 0%,
+    transparent 42%
+  );
+  --glow-primary: 0 6px 22px -6px color-mix(in srgb, var(--palette-indigo-500) 60%, transparent);
+
+  /* Aurora background */
+  --aurora-1: color-mix(in srgb, var(--palette-indigo-400) 75%, transparent);
+  --aurora-2: color-mix(in srgb, var(--palette-violet-400) 65%, transparent);
+  --aurora-3: color-mix(in srgb, var(--palette-sky-400) 60%, transparent);
+  --aurora-4: color-mix(in srgb, var(--palette-emerald-300) 60%, transparent);
   --bg-overlay: color-mix(in srgb, var(--palette-slate-900) 45%, transparent);
 
   /* Text */
@@ -28,8 +53,8 @@
   --text-link: var(--palette-indigo-600);
 
   /* Borders */
-  --border-subtle: var(--palette-slate-200);
-  --border-strong: var(--palette-slate-300);
+  --border-subtle: color-mix(in srgb, var(--palette-slate-900) 8%, transparent);
+  --border-strong: color-mix(in srgb, var(--palette-slate-900) 16%, transparent);
   --border-focus: var(--palette-indigo-500);
 
   /* Brand */
@@ -52,8 +77,8 @@
   --color-info: var(--palette-sky-600);
 
   /* Buttons */
-  --btn-primary-bg: var(--color-primary);
-  --btn-primary-bg-hover: var(--color-primary-hover);
+  --btn-primary-bg: linear-gradient(135deg, var(--palette-indigo-600), var(--palette-violet-600));
+  --btn-primary-bg-hover: linear-gradient(135deg, var(--palette-indigo-700), var(--palette-violet-700));
   --btn-primary-text: var(--palette-white);
   --btn-secondary-bg: var(--bg-surface);
   --btn-secondary-bg-hover: var(--bg-hover);
@@ -66,9 +91,9 @@
   --btn-danger-text: var(--palette-white);
 
   /* Form controls */
-  --input-bg: var(--bg-surface);
+  --input-bg: color-mix(in srgb, var(--palette-white) 55%, transparent);
   --input-border: var(--border-strong);
-  --input-border-hover: var(--palette-slate-400);
+  --input-border-hover: color-mix(in srgb, var(--palette-indigo-500) 40%, transparent);
   --input-placeholder: var(--palette-slate-400);
   --focus-ring: 0 0 0 3px color-mix(in srgb, var(--palette-indigo-500) 28%, transparent);
 
@@ -87,8 +112,8 @@
   --status-neutral-fg: var(--palette-slate-600);
 
   /* Misc */
-  --skeleton-base: var(--palette-slate-100);
-  --skeleton-highlight: var(--palette-slate-200);
+  --skeleton-base: color-mix(in srgb, var(--palette-slate-500) 10%, transparent);
+  --skeleton-highlight: color-mix(in srgb, var(--palette-white) 70%, transparent);
   --scrollbar-thumb: var(--palette-slate-300);
 
   /* Elevation */
@@ -105,13 +130,38 @@
 [data-theme='dark'] {
   color-scheme: dark;
 
-  /* Surfaces */
-  --bg-page: var(--palette-ink-950);
-  --bg-surface: var(--palette-ink-900);
-  --bg-surface-subtle: var(--palette-ink-850);
-  --bg-elevated: var(--palette-ink-800);
-  --bg-hover: var(--palette-ink-750);
-  --bg-active: var(--palette-ink-700);
+  /* Surfaces (glass) */
+  --bg-page: #060914;
+  --bg-surface: color-mix(in srgb, var(--palette-ink-850) 46%, transparent);
+  --bg-surface-subtle: color-mix(in srgb, var(--palette-white) 3%, transparent);
+  --bg-elevated: color-mix(in srgb, var(--palette-ink-850) 82%, transparent);
+  --bg-hover: color-mix(in srgb, var(--palette-white) 6%, transparent);
+  --bg-active: color-mix(in srgb, var(--palette-white) 10%, transparent);
+
+  /* Glass material */
+  --glass-blur: blur(22px) saturate(150%);
+  --glass-blur-strong: blur(32px) saturate(170%);
+  --glass-border: color-mix(in srgb, var(--palette-white) 9%, transparent);
+  --glass-edge: color-mix(in srgb, var(--palette-white) 4%, transparent);
+  --glass-highlight: inset 0 1px 0 0 color-mix(in srgb, var(--palette-white) 8%, transparent);
+  --glass-shadow:
+    var(--glass-highlight), 0 0 0 1px var(--glass-edge),
+    0 14px 36px -14px color-mix(in srgb, #000 70%, transparent);
+  --glass-shadow-hover:
+    var(--glass-highlight), 0 0 0 1px color-mix(in srgb, var(--palette-indigo-400) 25%, transparent),
+    0 18px 44px -14px color-mix(in srgb, var(--palette-indigo-500) 35%, transparent);
+  --glass-sheen: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--palette-white) 5%, transparent) 0%,
+    transparent 40%
+  );
+  --glow-primary: 0 6px 24px -6px color-mix(in srgb, var(--palette-indigo-400) 70%, transparent);
+
+  /* Aurora background */
+  --aurora-1: color-mix(in srgb, var(--palette-indigo-600) 80%, transparent);
+  --aurora-2: color-mix(in srgb, var(--palette-violet-700) 70%, transparent);
+  --aurora-3: color-mix(in srgb, var(--palette-sky-600) 50%, transparent);
+  --aurora-4: color-mix(in srgb, var(--palette-emerald-600) 38%, transparent);
   --bg-overlay: color-mix(in srgb, var(--palette-ink-950) 72%, transparent);
 
   /* Text */
@@ -123,8 +173,8 @@
   --text-link: var(--palette-indigo-300);
 
   /* Borders */
-  --border-subtle: var(--palette-ink-700);
-  --border-strong: var(--palette-ink-600);
+  --border-subtle: color-mix(in srgb, var(--palette-white) 8%, transparent);
+  --border-strong: color-mix(in srgb, var(--palette-white) 15%, transparent);
   --border-focus: var(--palette-indigo-400);
 
   /* Brand */
@@ -147,23 +197,23 @@
   --color-info: var(--palette-sky-400);
 
   /* Buttons */
-  --btn-primary-bg: var(--palette-indigo-500);
-  --btn-primary-bg-hover: var(--palette-indigo-400);
+  --btn-primary-bg: linear-gradient(135deg, var(--palette-indigo-500), var(--palette-violet-600));
+  --btn-primary-bg-hover: linear-gradient(135deg, var(--palette-indigo-400), var(--palette-violet-400));
   --btn-primary-text: var(--palette-white);
-  --btn-secondary-bg: var(--palette-ink-850);
-  --btn-secondary-bg-hover: var(--palette-ink-750);
+  --btn-secondary-bg: color-mix(in srgb, var(--palette-white) 6%, transparent);
+  --btn-secondary-bg-hover: color-mix(in srgb, var(--palette-white) 11%, transparent);
   --btn-secondary-text: var(--text-primary);
-  --btn-secondary-border: var(--palette-ink-600);
+  --btn-secondary-border: color-mix(in srgb, var(--palette-white) 14%, transparent);
   --btn-ghost-text: var(--text-secondary);
-  --btn-ghost-bg-hover: var(--palette-ink-750);
+  --btn-ghost-bg-hover: var(--bg-hover);
   --btn-danger-bg: var(--palette-rose-500);
   --btn-danger-bg-hover: var(--palette-rose-400);
   --btn-danger-text: var(--palette-white);
 
   /* Form controls */
-  --input-bg: var(--palette-ink-950);
-  --input-border: var(--palette-ink-600);
-  --input-border-hover: var(--palette-ink-500);
+  --input-bg: color-mix(in srgb, var(--palette-ink-950) 55%, transparent);
+  --input-border: var(--border-strong);
+  --input-border-hover: color-mix(in srgb, var(--palette-indigo-400) 45%, transparent);
   --input-placeholder: var(--palette-ink-500);
   --focus-ring: 0 0 0 3px color-mix(in srgb, var(--palette-indigo-400) 35%, transparent);
 
@@ -182,8 +232,8 @@
   --status-neutral-fg: var(--palette-ink-200);
 
   /* Misc */
-  --skeleton-base: var(--palette-ink-800);
-  --skeleton-highlight: var(--palette-ink-700);
+  --skeleton-base: color-mix(in srgb, var(--palette-white) 5%, transparent);
+  --skeleton-highlight: color-mix(in srgb, var(--palette-white) 11%, transparent);
   --scrollbar-thumb: var(--palette-ink-600);
 
   /* Elevation */

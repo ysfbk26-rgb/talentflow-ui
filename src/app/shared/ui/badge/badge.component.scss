@@ -1,4 +1,7 @@
 :host {
+  border: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
   --badge-bg: var(--status-neutral-bg);
   --badge-fg: var(--status-neutral-fg);
   display: inline-flex;
