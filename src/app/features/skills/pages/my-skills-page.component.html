@@ -1,0 +1,204 @@
+<div class="page my-skills">
+  <header class="board-header">
+    <div class="board-header__text">
+      <h2 class="board-title">{{ t('title') }}</h2>
+      <p class="page-header__subtitle">{{ t('subtitle') }}</p>
+    </div>
+    <div class="board-actions">
+      <span class="reviewed" [class.reviewed--done]="reviewedAt()">
+        <app-icon [name]="reviewedAt() ? 'check-circle' : 'clock'" [size]="14" />
+        {{ reviewedLabel() }}
+      </span>
+      <button
+        type="button"
+        class="pill pill--green"
+        [disabled]="reviewing() || notLinked() || loading()"
+        (click)="markReviewed()"
+      >
+        {{ t('markReviewed') }}
+      </button>
+      <button type="button" class="pill pill--amber" [disabled]="!dirty() || saving()" (click)="reset()">
+        {{ t('reset') }}
+      </button>
+      <button
+        type="button"
+        class="pill pill--blue"
+        [disabled]="!dirty() || saving()"
+        [attr.aria-busy]="saving()"
+        (click)="submit()"
+      >
+        {{ t('submit') }}
+      </button>
+    </div>
+  </header>
+
+  @if (loading()) {
+    <div class="board-shell">
+      <div class="stack"><span class="skeleton"></span><span class="skeleton"></span><span class="skeleton"></span></div>
+    </div>
+  } @else if (notLinked()) {
+    <div class="empty-state" role="alert">
+      <span class="empty-state__icon"><app-icon name="lock" [size]="22" /></span>
+      <h2 class="empty-state__title">{{ t('notLinkedTitle') }}</h2>
+      <p class="empty-state__message">{{ t('notLinkedMessage') }}</p>
+    </div>
+  } @else if (loadFailed()) {
+    <div class="empty-state" role="alert">
+      <span class="empty-state__icon"><app-icon name="alert-triangle" [size]="22" /></span>
+      <h2 class="empty-state__title">{{ t('loadError') }}</h2>
+      <button type="button" class="pill pill--blue" (click)="reload()">{{ t('retry') }}</button>
+    </div>
+  } @else {
+    @if (dirty()) {
+      <p class="unsaved" role="status"><span class="unsaved__dot"></span>{{ t('unsaved') }}</p>
+    }
+    <div class="board-shell">
+      <nav class="categories" [attr.aria-label]="t('categories')">
+        @for (category of categories(); track category.id) {
+          <button
+            type="button"
+            class="category"
+            [class.category--active]="category.id === activeCategoryId()"
+            [attr.aria-pressed]="category.id === activeCategoryId()"
+            (click)="selectCategory(category.id)"
+          >
+            <span class="category__name">{{ category.name }}</span>
+            @if (assignedPerCategory().get(category.id); as count) {
+              <span class="category__count">{{ count }}</span>
+            }
+          </button>
+        }
+      </nav>
+
+      <div class="workspace">
+        <section
+          class="staging"
+          [class.zone--over]="dragOver() === 'STAGING'"
+          [attr.aria-label]="t('dragHint')"
+          (dragover)="onDragOver($event, 'STAGING')"
+          (dragleave)="onDragLeave($event, 'STAGING')"
+          (drop)="onDrop($event, 'STAGING')"
+        >
+          <div class="staging__bar">
+            <p class="staging__hint">{{ t('dragHint') }}</p>
+            <div class="staging__tools">
+              <label class="tool">
+                <app-icon name="search" [size]="14" />
+                <input
+                  class="tool__input"
+                  type="search"
+                  [value]="filter()"
+                  [attr.aria-label]="t('filter')"
+                  [placeholder]="t('filter')"
+                  (input)="onFilter($event)"
+                />
+              </label>
+              <form class="tool" (submit)="$event.preventDefault(); addCustomSkill()">
+                <input
+                  class="tool__input"
+                  type="text"
+                  maxlength="100"
+                  [value]="newSkillName()"
+                  [attr.aria-label]="t('addSkillPlaceholder')"
+                  [placeholder]="t('addSkillPlaceholder')"
+                  (input)="onNewSkillName($event)"
+                />
+                <button
+                  type="submit"
+                  class="tool__add"
+                  [disabled]="!newSkillName().trim() || adding()"
+                  [attr.aria-label]="t('addSkill')"
+                >
+                  <app-icon name="plus" [size]="14" /><span>{{ t('addSkill') }}</span>
+                </button>
+              </form>
+            </div>
+          </div>
+
+          <ul class="chips">
+            @for (skill of staged(); track skill.id) {
+              <li class="chip-wrap">
+                <button
+                  type="button"
+                  class="chip chip--staged"
+                  draggable="true"
+                  [class.chip--dragging]="dragging() === skill.id"
+                  [attr.aria-expanded]="pickerFor() === skill.id"
+                  (dragstart)="onDragStart($event, skill.id)"
+                  (dragend)="onDragEnd()"
+                  (click)="togglePicker(skill.id)"
+                >
+                  {{ skill.name }}
+                </button>
+                @if (pickerFor() === skill.id) {
+                  <div class="picker" role="group" [attr.aria-label]="t('chooseLevel', { name: skill.name })">
+                    @for (level of levels; track level) {
+                      <button
+                        type="button"
+                        class="picker__option"
+                        [attr.data-level]="level"
+                        (click)="assign(skill.id, level)"
+                      >
+                        {{ t($any('level.' + level)) }}
+                      </button>
+                    }
+                  </div>
+                }
+              </li>
+            } @empty {
+              <li class="chips__empty">{{ activeCategoryEmpty() ? t('allAssigned') : t('noMatch') }}</li>
+            }
+          </ul>
+        </section>
+
+        <div class="columns" role="list" [attr.aria-label]="t('levelsLabel')">
+          @for (level of levels; track level) {
+            <section
+              class="column"
+              role="listitem"
+              [attr.data-level]="level"
+              [class.zone--over]="dragOver() === level"
+              [attr.aria-label]="t($any('level.' + level))"
+              (dragover)="onDragOver($event, level)"
+              (dragleave)="onDragLeave($event, level)"
+              (drop)="onDrop($event, level)"
+            >
+              <header class="column__head">
+                <span class="column__dot"></span>
+                <h3 class="column__title">{{ t($any('level.' + level)) }}</h3>
+                <span class="column__count">{{ columns()[level].length }}</span>
+              </header>
+              <p class="column__hint">{{ t($any('levelHint.' + level)) }}</p>
+              <ul class="chips chips--column">
+                @for (skill of columns()[level]; track skill.id) {
+                  <li>
+                    <span
+                      class="chip chip--placed"
+                      draggable="true"
+                      [class.chip--dragging]="dragging() === skill.id"
+                      [attr.title]="skill.categoryName"
+                      (dragstart)="onDragStart($event, skill.id)"
+                      (dragend)="onDragEnd()"
+                    >
+                      {{ skill.name }}
+                      <button
+                        type="button"
+                        class="chip__remove"
+                        [attr.aria-label]="t('remove', { name: skill.name })"
+                        (click)="remove(skill.id)"
+                      >
+                        <app-icon name="x" [size]="12" />
+                      </button>
+                    </span>
+                  </li>
+                } @empty {
+                  <li class="column__empty">{{ t('dropHere') }}</li>
+                }
+              </ul>
+            </section>
+          }
+        </div>
+      </div>
+    </div>
+  }
+</div>

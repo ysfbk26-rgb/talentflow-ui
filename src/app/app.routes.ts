@@ -45,6 +45,24 @@ export const routes: Routes = [
           import('./features/employees/employees.routes').then((m) => m.EMPLOYEES_ROUTES),
       },
       {
+        path: F.mySkills.path,
+        title: 'MySkills',
+        canActivate: [roleGuard(F.mySkills.roles)],
+        loadComponent: () =>
+          import('./features/skills/pages/my-skills-page.component').then(
+            (m) => m.MySkillsPageComponent,
+          ),
+      },
+      {
+        path: F.skillsDirectory.path,
+        title: 'Skills directory',
+        canActivate: [roleGuard(F.skillsDirectory.roles)],
+        loadComponent: () =>
+          import('./features/skills/pages/skills-directory-page.component').then(
+            (m) => m.SkillsDirectoryPageComponent,
+          ),
+      },
+      {
         path: F.catalogue.path,
         canActivate: [roleGuard(F.catalogue.roles)],
         loadChildren: () =>

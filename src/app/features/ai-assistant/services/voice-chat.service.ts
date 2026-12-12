@@ -171,14 +171,17 @@ export class VoiceChatService {
   }
 }
 
-/** Splits an answer into speakable sentences: list dashes and codes in brackets read badly aloud. */
+/**
+ * Splits an answer into speakable sentences: list dashes and codes in brackets read badly aloud.
+ * The `(?<!\s)` lookbehind makes the code-removal regex start only at the beginning of a whitespace run, so it stays linear.
+ */
 export function forSpeech(text: string): string[] {
   return text
     .split(/\n+/)
     .map((line) =>
       line
         .replace(/^\s*[-•*]\s*/, '')
-        .replace(/\s*\([A-Z]{1,4}\d{3,}\)/g, '')
+        .replace(/(?<!\s)\s*\([A-Z]{1,4}\d{3,}\)/g, '')
         .trim(),
     )
     .flatMap((line) => line.split(/(?<=[.!?])\s+/))

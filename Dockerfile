@@ -5,7 +5,8 @@ FROM node:22-alpine AS builder
 WORKDIR /app
 
 COPY package.json package-lock.json ./
-RUN npm ci
+# --ignore-scripts: no dependency lifecycle scripts run during the build (native binaries ship as prebuilt optional packages).
+RUN npm ci --ignore-scripts
 
 COPY . .
 # Production build (default configuration). Output: dist/talentflow-ui/browser
@@ -16,10 +17,14 @@ RUN npm run build \
        fi
 
 # ---------- Runtime stage ----------
-FROM nginx:1.27-alpine AS runtime
+# Non-root runtime image (runs as uid 101 "nginx"; pid file in /tmp, writable cache dirs pre-configured).
+# Docker lets unprivileged processes bind port 80, so the container port stays 80 and compose mappings (x:80) keep working.
+FROM nginxinc/nginx-unprivileged:1.27-alpine AS runtime
 
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=builder /app/dist/talentflow-ui/browser /usr/share/nginx/html
+
+USER nginx
 
 EXPOSE 80
 

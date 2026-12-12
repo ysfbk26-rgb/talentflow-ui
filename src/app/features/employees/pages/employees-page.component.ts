@@ -1,17 +1,15 @@
-import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
+import { Router } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { RemindDialogComponent, RemindTarget } from '../components/remind-dialog.component';
-import { of } from 'rxjs';
 import {
   AppBadgeComponent,
   AppButtonComponent,
   AppCellDirective,
   AppDataTableComponent,
-  AppModalComponent,
   AppStatusPillComponent,
   TableColumn,
   TableQuery,
@@ -27,12 +25,10 @@ import { EmployeesApiService } from '../services/employees-api.service';
 @Component({
   selector: 'app-employees-page',
   imports: [
-    DatePipe,
     AppBadgeComponent,
     AppButtonComponent,
     AppCellDirective,
     AppDataTableComponent,
-    AppModalComponent,
     AppStatusPillComponent,
     RemindDialogComponent,
     TranslatePipe,
@@ -44,6 +40,7 @@ import { EmployeesApiService } from '../services/employees-api.service';
 export class EmployeesPageComponent {
   private readonly api = inject(EmployeesApiService);
   private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
   protected readonly i18n = inject(I18nService);
   protected readonly remindTarget = signal<RemindTarget | null>(null);
   protected readonly isTraining = computed(() => this.auth.hasRole('TRAINING'));
@@ -73,13 +70,13 @@ export class EmployeesPageComponent {
     this.businessUnits.hasValue() ? this.businessUnits.value() : [],
   );
 
-  protected readonly selected = signal<EmployeeSummary | null>(null);
-  protected readonly detail = rxResource({
-    params: () => this.selected()?.id,
-    stream: ({ params }) => (params ? this.api.get(params) : of(null)),
-  });
-
   protected readonly initials = initialsOf;
+
+  /** Opens the employee profile (row click and the "View profile" action). */
+  protected openEmployee(employee: EmployeeSummary): void {
+    void this.router.navigate(['/employees', employee.id]);
+  }
+
   protected readonly columns = computed<readonly TableColumn<EmployeeSummary>[]>(() => [
     { key: 'fullName', header: this.i18n.t('common.employee') },
     { key: 'employeeType', header: this.i18n.t('common.type'), hideBelow: 'md' },

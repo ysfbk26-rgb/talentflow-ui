@@ -155,6 +155,8 @@
     "imports": "Importazioni dati",
     "ifcam": "Sincronizzazione IFCAM",
     "audit": "Registro di audit",
+    "mySkills": "Le mie competenze",
+    "skillsDirectory": "Elenco competenze",
     "soon": "Presto"
   },
   "titles": {
@@ -291,7 +293,6 @@
     },
     "session": {
       "title": "La tua sessione",
-      "subtitle": "Da GET /auth/me",
       "activeRole": "Ruolo attivo",
       "notLinked": "Non ancora collegato. Importa il registro HR."
     },
@@ -583,7 +584,91 @@
     "directReports": "Collaboratori diretti",
     "entryDate": "Data di assunzione",
     "contractHistory": "Storico contratti",
-    "records": "{{count}} record"
+    "records": "{{count}} record",
+    "viewProfile": "Vedi profilo"
+  },
+  "employeeDetail": {
+    "back": "Torna ai dipendenti",
+    "notAvailableTitle": "Dipendente non disponibile",
+    "notAvailableMessage": "Questo dipendente non esiste o non rientra nel tuo ambito. Puoi aprire solo le persone che il tuo ruolo può consultare.",
+    "loadErrorTitle": "Impossibile caricare questo profilo",
+    "loadErrorMessage": "Si è verificato un errore durante il caricamento del dipendente. Riprova.",
+    "retry": "Riprova",
+    "sectionUnavailable": "Questa sezione non è disponibile per il tuo ruolo o non è stato possibile caricarla.",
+    "tabsLabel": "Sezioni del dipendente",
+    "kpi": {
+      "complianceRate": "Tasso di conformità",
+      "complianceRateHint": "{{compliant}} obblighi conformi su {{total}}",
+      "finishedCourses": "Corsi completati",
+      "finishedCoursesHint": "Attività formative completate",
+      "overdue": "Obblighi scaduti",
+      "overdueHint": "Data obiettivo superata e non completati",
+      "validCertifications": "Certificazioni valide",
+      "validCertificationsHint": "Convalidate e non scadute"
+    },
+    "tabs": {
+      "overview": "Panoramica",
+      "courses": "Corsi e cronologia",
+      "compliance": "Conformità e assegnazioni",
+      "certifications": "Certificazioni",
+      "requests": "Richieste di formazione"
+    },
+    "overview": {
+      "title": "Contatti e dati HR",
+      "klxEmail": "Email KLX",
+      "secondaryEmail": "Email secondaria / cliente",
+      "internalCode": "Codice KLX interno",
+      "externalCode": "Codice KLX esterno",
+      "seniority": "Anzianità",
+      "profile": "Profilo",
+      "hrRole": "Ruolo HR",
+      "internalizationDate": "Data di internalizzazione",
+      "leaveDate": "Data di uscita",
+      "secondaryUnits": "Business unit secondarie",
+      "period": "Periodo",
+      "noHistory": "Nessuna cronologia contrattuale registrata"
+    },
+    "courses": {
+      "title": "Cronologia formativa",
+      "subtitle": "Corsi seguiti da questo dipendente, dal completamento più recente.",
+      "filter": "Filtra per avanzamento",
+      "filters": {
+        "ALL": "Tutti",
+        "COMPLETED": "Completati",
+        "IN_PROGRESS": "In corso"
+      },
+      "completedOn": "Completato il",
+      "hours": "Ore",
+      "emptyTitle": "Nessuna attività formativa",
+      "emptyMessage": "Nessuna attività di corso corrisponde a questo filtro per questo dipendente."
+    },
+    "compliance": {
+      "obligationsTitle": "Obblighi formativi",
+      "obligationsSubtitle": "PIFOR e assegnazioni obbligatorie, con date obiettivo e stato.",
+      "noObligations": "Nessun obbligo per questo dipendente",
+      "completionDate": "Data di completamento",
+      "pathsTitle": "Percorsi formativi",
+      "pathModules": "{{done}} moduli obbligatori completati su {{total}}",
+      "noPaths": "Nessun percorso formativo assegnato.",
+      "overdue": "Scaduto",
+      "assignmentsTitle": "Assegnazioni di corsi",
+      "noAssignments": "Nessuna assegnazione di corsi",
+      "assignedOn": "Assegnato il"
+    },
+    "certifications": {
+      "expiry": "Scadenza",
+      "emptyTitle": "Nessuna certificazione",
+      "emptyMessage": "Questo dipendente non ha certificazioni registrate."
+    },
+    "requests": {
+      "emptyTitle": "Nessuna richiesta di formazione",
+      "emptyMessage": "Questo dipendente non ha richieste di formazione visibili per te."
+    },
+    "source": {
+      "PIFOR": "PIFOR",
+      "MANDATORY_ASSIGNMENT": "Assegnazione obbligatoria",
+      "CERTIFICATION": "Certificazione"
+    }
   },
   "ifcam": {
     "title": "Sincronizzazione IFCAM",

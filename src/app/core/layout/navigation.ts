@@ -11,7 +11,9 @@ export type FeatureKey =
   | 'imports'
   | 'ifcam'
   | 'audit'
-  | 'aiAssistant';
+  | 'aiAssistant'
+  | 'mySkills'
+  | 'skillsDirectory';
 
 export type NavSectionId = 'overview' | 'people' | 'workflows' | 'governance';
 
@@ -80,6 +82,24 @@ export const APP_FEATURES: Readonly<Record<FeatureKey, AppFeature>> = {
     icon: 'award',
     section: 'people',
     roles: APP_ROLES,
+    status: 'available',
+  },
+  mySkills: {
+    key: 'mySkills',
+    path: 'my-skills',
+    label: 'My skills',
+    icon: 'layers',
+    section: 'people',
+    roles: APP_ROLES,
+    status: 'available',
+  },
+  skillsDirectory: {
+    key: 'skillsDirectory',
+    path: 'skills-directory',
+    label: 'Skills directory',
+    icon: 'trending-up',
+    section: 'people',
+    roles: ['MANAGER', 'TRAINING'],
     status: 'available',
   },
   requests: {

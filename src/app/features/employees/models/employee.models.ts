@@ -1,4 +1,4 @@
-import type { IsoDate, PageQuery, Uuid } from '../../../core/api/api.models';
+import type { IsoDate, IsoInstant, PageQuery, Uuid } from '../../../core/api/api.models';
 
 /** Mirrors organization.domain EmployeeType. */
 export type EmployeeType = 'INTERNAL' | 'EXTERNAL';
@@ -83,6 +83,19 @@ export interface EmployeeDetail {
   readonly active: boolean;
   readonly invited: boolean;
   readonly contractHistory: ContractHistoryEntry[];
+  /** Self-declared MySkills entries (optional so older payloads and fixtures stay valid). */
+  readonly skills?: EmployeeSkillRef[];
+  /** Last time the employee confirmed their skills; null until reviewed. */
+  readonly skillsReviewedAt?: IsoInstant | null;
+}
+
+/** EmployeeDtos.SkillRef - one declared skill on Employee 360. */
+export interface EmployeeSkillRef {
+  readonly skillId: Uuid;
+  readonly name: string;
+  readonly categoryId: Uuid;
+  readonly categoryName: string;
+  readonly proficiencyLevel: 'TRAINING' | 'PRACTICAL' | 'MASTER' | 'EXPERT';
 }
 
 /** Query params of GET /api/v1/employees. */
@@ -91,4 +104,31 @@ export interface EmployeeQuery extends PageQuery {
   email?: string;
   businessUnitId?: Uuid;
   status?: EmployeeStatusFilter;
+}
+
+/** Mirrors imports.service.EmployeeActivityDtos.ActivityStatus (derived from progress / time spent / completion). */
+export type ActivityStatus = 'COMPLETED' | 'IN_PROGRESS' | 'NOT_STARTED';
+
+/** EmployeeActivityDtos.EmployeeActivityDto - items of GET /api/v1/employees/{id}/activities. */
+export interface EmployeeActivity {
+  readonly id: Uuid;
+  readonly courseId: Uuid | null;
+  readonly courseCode: string | null;
+  readonly courseTitle: string | null;
+  readonly courseCategory: string | null;
+  readonly contentType: string | null;
+  readonly status: ActivityStatus;
+  readonly completionDate: IsoDate | null;
+  readonly startDate: IsoDate | null;
+  readonly progressPercent: number | null;
+  readonly hours: number | null;
+  readonly estimatedHours: number | null;
+  readonly successFlag: string | null;
+  readonly provider: string | null;
+  readonly sourceSystem: 'PROVIDER_EXTRACT' | 'SUPPLEMENTARY';
+}
+
+/** Query params of GET /api/v1/employees/{id}/activities. */
+export interface ActivityQuery extends PageQuery {
+  status?: ActivityStatus;
 }
