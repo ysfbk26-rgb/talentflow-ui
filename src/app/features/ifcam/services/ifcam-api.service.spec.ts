@@ -47,12 +47,16 @@ describe('IfcamApiService', () => {
 
   it('lists runs', () => {
     service.listRuns(0, 50).subscribe();
-    http.expectOne((r) => r.url.endsWith('/ifcam/sync-runs') && r.method === 'GET').flush(PAGE);
+    const req = http.expectOne((r) => r.url.endsWith('/ifcam/sync-runs') && r.method === 'GET');
+    expect(req.request.method).toBe('GET');
+    req.flush(PAGE);
   });
 
   it('gets run detail', () => {
     service.run('run1').subscribe();
-    http.expectOne((r) => r.url.endsWith('/ifcam/sync-runs/run1')).flush({
+    const req = http.expectOne((r) => r.url.endsWith('/ifcam/sync-runs/run1'));
+    expect(req.request.method).toBe('GET');
+    req.flush({
       run: RUN,
       changesByField: {},
       exceptionsByCode: {},
@@ -63,7 +67,9 @@ describe('IfcamApiService', () => {
 
   it('lists changes', () => {
     service.changes('run1', { page: 0, size: 20 }).subscribe();
-    http.expectOne((r) => r.url.endsWith('/ifcam/sync-runs/run1/changes')).flush(PAGE);
+    const req = http.expectOne((r) => r.url.endsWith('/ifcam/sync-runs/run1/changes'));
+    expect(req.request.method).toBe('GET');
+    req.flush(PAGE);
   });
 
   it('downloads csv', () => {

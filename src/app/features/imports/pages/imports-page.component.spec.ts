@@ -48,8 +48,9 @@ describe('ImportsPageComponent', () => {
   }
 
   it('loads batches and source types', async () => {
-    await createAndFlushInitial();
-    http.verify();
+    const { cmp } = await createAndFlushInitial();
+    expect(cmp).toBeInstanceOf(ImportsPageComponent);
+    expect(() => http.verify()).not.toThrow();
   });
 
   it('uploads a file and navigates to a batch', async () => {

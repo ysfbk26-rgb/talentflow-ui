@@ -51,12 +51,16 @@ describe('ImportsApiService', () => {
 
   it('lists batches', () => {
     service.batches({ page: 0, size: 20 }).subscribe();
-    http.expectOne((r) => r.url.endsWith('/imports/batches')).flush(PAGE);
+    const req = http.expectOne((r) => r.url.endsWith('/imports/batches'));
+    expect(req.request.method).toBe('GET');
+    req.flush(PAGE);
   });
 
   it('gets batch detail', () => {
     service.batch('b1').subscribe();
-    http.expectOne((r) => r.url.endsWith('/imports/batches/b1')).flush({
+    const req = http.expectOne((r) => r.url.endsWith('/imports/batches/b1'));
+    expect(req.request.method).toBe('GET');
+    req.flush({
       batch: BATCH,
       dispositionCounts: {},
       diagnosticCodeCounts: {},
@@ -65,6 +69,8 @@ describe('ImportsApiService', () => {
 
   it('lists diagnostics', () => {
     service.diagnostics('b1', { page: 0, size: 20 }).subscribe();
-    http.expectOne((r) => r.url.includes('/imports/batches/b1/diagnostics')).flush(PAGE);
+    const req = http.expectOne((r) => r.url.includes('/imports/batches/b1/diagnostics'));
+    expect(req.request.method).toBe('GET');
+    req.flush(PAGE);
   });
 });

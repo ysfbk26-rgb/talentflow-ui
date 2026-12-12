@@ -98,11 +98,15 @@ describe('CertificationsPageComponent', () => {
     const { fixture, cmp } = await createAndFlushInitial();
     call(cmp, 'onStateFilter', { target: { value: 'PENDING' } } as unknown as Event);
     await settle(fixture);
-    http.expectOne((r) => isGetCertList(r)).flush(PAGE);
+    const req1 = http.expectOne((r) => isGetCertList(r));
+    expect(req1.request.method).toBe('GET');
+    req1.flush(PAGE);
     call(cmp, 'onRelevantFilter', { target: { value: 'true' } } as unknown as Event);
     await settle(fixture);
-    http.expectOne((r) => isGetCertList(r)).flush(PAGE);
-    http.verify();
+    const req2 = http.expectOne((r) => isGetCertList(r));
+    expect(req2.request.method).toBe('GET');
+    req2.flush(PAGE);
+    expect(() => http.verify()).not.toThrow();
   });
 
   it('registers, validates, and rejects certifications', async () => {
@@ -110,23 +114,33 @@ describe('CertificationsPageComponent', () => {
 
     call(cmp, 'open', ROW);
     await settle(fixture);
-    http.expectOne((r) => r.url.endsWith('/certifications/cert1')).flush({ ...ROW, renewals: [] });
+    const req1 = http.expectOne((r) => r.url.endsWith('/certifications/cert1'));
+    expect(req1.request.method).toBe('GET');
+    req1.flush({ ...ROW, renewals: [] });
     sigSet(cmp, 'selectedId', null);
 
     call(cmp, 'validate', ROW);
-    http
-      .expectOne((r) => r.method === 'POST' && r.url.endsWith('/certifications/cert1/validate'))
-      .flush({ ...ROW, validationState: 'VALIDATED' });
+    const req2 = http.expectOne(
+      (r) => r.method === 'POST' && r.url.endsWith('/certifications/cert1/validate'),
+    );
+    expect(req2.request.method).toBe('POST');
+    req2.flush({ ...ROW, validationState: 'VALIDATED' });
     await settle(fixture);
-    http.expectOne((r) => isGetCertList(r)).flush(PAGE);
+    const req3 = http.expectOne((r) => isGetCertList(r));
+    expect(req3.request.method).toBe('GET');
+    req3.flush(PAGE);
 
     sigSet(cmp, 'rejectReason', 'Invalid');
     call(cmp, 'reject', ROW);
-    http
-      .expectOne((r) => r.method === 'POST' && r.url.endsWith('/certifications/cert1/reject'))
-      .flush({ ...ROW, validationState: 'REJECTED' });
+    const req4 = http.expectOne(
+      (r) => r.method === 'POST' && r.url.endsWith('/certifications/cert1/reject'),
+    );
+    expect(req4.request.method).toBe('POST');
+    req4.flush({ ...ROW, validationState: 'REJECTED' });
     await settle(fixture);
-    http.expectOne((r) => isGetCertList(r)).flush(PAGE);
+    const req5 = http.expectOne((r) => isGetCertList(r));
+    expect(req5.request.method).toBe('GET');
+    req5.flush(PAGE);
 
     call(cmp, 'openNew', ROW);
     call(cmp, 'patch', 'name', { target: { value: 'AWS Pro' } } as unknown as Event);
@@ -135,11 +149,13 @@ describe('CertificationsPageComponent', () => {
     call(cmp, 'patch', 'expiryDate', { target: { value: '2028-06-01' } } as unknown as Event);
     call(cmp, 'patch', 'evidenceReference', { target: { value: 'REF-2' } } as unknown as Event);
     call(cmp, 'submit');
-    http
-      .expectOne((r) => r.method === 'POST' && r.url.endsWith('/certifications'))
-      .flush({ ...ROW, linkedRequestId: 'r1' });
+    const req6 = http.expectOne((r) => r.method === 'POST' && r.url.endsWith('/certifications'));
+    expect(req6.request.method).toBe('POST');
+    req6.flush({ ...ROW, linkedRequestId: 'r1' });
     await settle(fixture);
-    http.expectOne((r) => isGetCertList(r)).flush(PAGE);
+    const req7 = http.expectOne((r) => isGetCertList(r));
+    expect(req7.request.method).toBe('GET');
+    req7.flush(PAGE);
 
     call(cmp, 'openNew');
     call(cmp, 'patch', 'name', { target: { value: 'X' } } as unknown as Event);
@@ -148,9 +164,9 @@ describe('CertificationsPageComponent', () => {
     call(cmp, 'patch', 'expiryDate', { target: { value: '2026-01-01' } } as unknown as Event);
     call(cmp, 'patch', 'evidenceReference', { target: { value: 'Z' } } as unknown as Event);
     call(cmp, 'submit');
-    http
-      .expectOne((r) => r.method === 'POST' && r.url.endsWith('/certifications'))
-      .flush({ title: 'Invalid', detail: 'Bad dates', status: 400 }, { status: 400, statusText: 'Bad Request' });
-    http.verify();
+    const req8 = http.expectOne((r) => r.method === 'POST' && r.url.endsWith('/certifications'));
+    expect(req8.request.method).toBe('POST');
+    req8.flush({ title: 'Invalid', detail: 'Bad dates', status: 400 }, { status: 400, statusText: 'Bad Request' });
+    expect(() => http.verify()).not.toThrow();
   });
 });

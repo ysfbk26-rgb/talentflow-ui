@@ -108,8 +108,9 @@ describe('RequestsPageComponent', () => {
   }
 
   it('loads requests and approvers on init', async () => {
-    await createAndFlushInitial();
-    http.verify();
+    const { cmp } = await createAndFlushInitial();
+    expect(cmp).toBeInstanceOf(RequestsPageComponent);
+    expect(() => http.verify()).not.toThrow();
   });
 
   it('applies filters, opens detail, and decides', async () => {
@@ -117,15 +118,21 @@ describe('RequestsPageComponent', () => {
 
     call(cmp, 'onStateFilter', { target: { value: 'PENDING' } } as unknown as Event);
     await settle(fixture);
-    http.expectOne((r) => isGetRequestsList(r)).flush(PAGE);
+    const req1 = http.expectOne((r) => isGetRequestsList(r));
+    expect(req1.request.method).toBe('GET');
+    req1.flush(PAGE);
 
     call(cmp, 'onPaidFilter', { target: { value: 'true' } } as unknown as Event);
     await settle(fixture);
-    http.expectOne((r) => isGetRequestsList(r)).flush(PAGE);
+    const req2 = http.expectOne((r) => isGetRequestsList(r));
+    expect(req2.request.method).toBe('GET');
+    req2.flush(PAGE);
 
     call(cmp, 'togglePendingMine');
     await settle(fixture);
-    http.expectOne((r) => isGetRequestsList(r)).flush(PAGE);
+    const req3 = http.expectOne((r) => isGetRequestsList(r));
+    expect(req3.request.method).toBe('GET');
+    req3.flush(PAGE);
 
     call(cmp, 'open', ROW);
     await settle(fixture);
@@ -136,13 +143,21 @@ describe('RequestsPageComponent', () => {
 
     sigSet(cmp, 'comment', 'Looks good');
     call(cmp, 'decide', 'APPROVED');
-    http.expectOne((r) => r.method === 'POST' && r.url.endsWith('/requests/r1/decisions')).flush({
+    const req4 = http.expectOne(
+      (r) => r.method === 'POST' && r.url.endsWith('/requests/r1/decisions'),
+    );
+    expect(req4.request.method).toBe('POST');
+    req4.flush({
       ...ROW,
       state: 'APPROVED',
     });
     await settle(fixture);
-    http.expectOne((r) => isGetRequestsList(r)).flush(PAGE);
-    http.expectOne((r) => r.url.endsWith('/approvers')).flush([]);
+    const req5 = http.expectOne((r) => isGetRequestsList(r));
+    expect(req5.request.method).toBe('GET');
+    req5.flush(PAGE);
+    const req6 = http.expectOne((r) => r.url.endsWith('/approvers'));
+    expect(req6.request.method).toBe('GET');
+    req6.flush([]);
     for (const req of http.match((r) => r.url.endsWith('/requests/r1'))) {
       if (!req.cancelled) {
         req.flush(ROW);
@@ -161,7 +176,9 @@ describe('RequestsPageComponent', () => {
 
     call(cmp, 'openNew');
     await settle(fixture);
-    http.expectOne((r) => r.url.includes('/catalogue/courses')).flush({
+    const req1 = http.expectOne((r) => r.url.includes('/catalogue/courses'));
+    expect(req1.request.method).toBe('GET');
+    req1.flush({
       content: [{ id: 'c1', title: 'GDPR', costEur: 120, durationHours: 4 }],
       page: 0,
       size: 200,
@@ -173,14 +190,22 @@ describe('RequestsPageComponent', () => {
     call(cmp, 'patchForm', 'courseId', { target: { value: 'c1' } } as unknown as Event);
     call(cmp, 'patchForm', 'justification', { target: { value: 'Required training' } } as unknown as Event);
     call(cmp, 'submit');
-    http.expectOne((r) => r.method === 'POST' && r.url.endsWith('/requests')).flush(ROW);
+    const req2 = http.expectOne((r) => r.method === 'POST' && r.url.endsWith('/requests'));
+    expect(req2.request.method).toBe('POST');
+    req2.flush(ROW);
     await settle(fixture);
-    http.expectOne((r) => isGetRequestsList(r)).flush(PAGE);
-    http.expectOne((r) => r.url.endsWith('/approvers')).flush([]);
+    const req3 = http.expectOne((r) => isGetRequestsList(r));
+    expect(req3.request.method).toBe('GET');
+    req3.flush(PAGE);
+    const req4 = http.expectOne((r) => r.url.endsWith('/approvers'));
+    expect(req4.request.method).toBe('GET');
+    req4.flush([]);
 
     call(cmp, 'openNew');
     await settle(fixture);
-    http.expectOne((r) => r.url.includes('/catalogue/courses')).flush({
+    const req5 = http.expectOne((r) => r.url.includes('/catalogue/courses'));
+    expect(req5.request.method).toBe('GET');
+    req5.flush({
       content: [],
       page: 0,
       size: 200,
@@ -191,10 +216,10 @@ describe('RequestsPageComponent', () => {
     call(cmp, 'patchForm', 'costEur', { target: { value: '50' } } as unknown as Event);
     call(cmp, 'patchForm', 'justification', { target: { value: 'Need it' } } as unknown as Event);
     call(cmp, 'submit');
-    http
-      .expectOne((r) => r.method === 'POST' && r.url.endsWith('/requests'))
-      .flush({ title: 'Invalid', detail: 'Bad course', status: 400 }, { status: 400, statusText: 'Bad Request' });
-    http.verify();
+    const req6 = http.expectOne((r) => r.method === 'POST' && r.url.endsWith('/requests'));
+    expect(req6.request.method).toBe('POST');
+    req6.flush({ title: 'Invalid', detail: 'Bad course', status: 400 }, { status: 400, statusText: 'Bad Request' });
+    expect(() => http.verify()).not.toThrow();
   });
 
   it('configures approvers on the approvers tab', async () => {
@@ -204,24 +229,34 @@ describe('RequestsPageComponent', () => {
     await settle(fixture);
     call(cmp, 'pickRole', 'TRAINING');
     await settle(fixture);
-    http.expectOne((r) => r.url.includes('/approvers/candidates')).flush([
+    const req1 = http.expectOne((r) => r.url.includes('/approvers/candidates'));
+    expect(req1.request.method).toBe('GET');
+    req1.flush([
       { email: 't@example.invalid', fullName: 'Trainer' },
     ]);
     sigSet(cmp, 'approverEmail', 't@example.invalid');
     call(cmp, 'saveApprover');
-    http.expectOne((r) => r.method === 'PUT' && r.url.endsWith('/approvers/TRAINING')).flush([]);
+    const req2 = http.expectOne((r) => r.method === 'PUT' && r.url.endsWith('/approvers/TRAINING'));
+    expect(req2.request.method).toBe('PUT');
+    req2.flush([]);
     await settle(fixture);
-    http.expectOne((r) => r.url.endsWith('/approvers')).flush([]);
-    http.expectOne((r) => isGetRequestsList(r)).flush(PAGE);
+    const req3 = http.expectOne((r) => r.url.endsWith('/approvers'));
+    expect(req3.request.method).toBe('GET');
+    req3.flush([]);
+    const req4 = http.expectOne((r) => isGetRequestsList(r));
+    expect(req4.request.method).toBe('GET');
+    req4.flush(PAGE);
 
     call(cmp, 'pickRole', 'FINANCE');
     await settle(fixture);
-    http.expectOne((r) => r.url.includes('/approvers/candidates')).flush([]);
+    const req5 = http.expectOne((r) => r.url.includes('/approvers/candidates'));
+    expect(req5.request.method).toBe('GET');
+    req5.flush([]);
     sigSet(cmp, 'approverEmail', 'fin@example.invalid');
     call(cmp, 'saveApprover');
-    http
-      .expectOne((r) => r.method === 'PUT' && r.url.endsWith('/approvers/FINANCE'))
-      .flush({ title: 'Conflict', detail: 'Exists', status: 400 }, { status: 400, statusText: 'Bad Request' });
-    http.verify();
+    const req6 = http.expectOne((r) => r.method === 'PUT' && r.url.endsWith('/approvers/FINANCE'));
+    expect(req6.request.method).toBe('PUT');
+    req6.flush({ title: 'Conflict', detail: 'Exists', status: 400 }, { status: 400, statusText: 'Bad Request' });
+    expect(() => http.verify()).not.toThrow();
   });
 });

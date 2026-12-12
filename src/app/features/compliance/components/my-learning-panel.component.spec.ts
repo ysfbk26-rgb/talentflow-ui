@@ -53,7 +53,9 @@ describe('MyLearningPanelComponent', () => {
     const fixture = TestBed.createComponent(MyLearningPanelComponent);
     fixture.componentRef.setInput('canAccept', true);
     await settle(fixture);
-    http.expectOne((r) => r.url.includes('/assignments')).flush({
+    const req1 = http.expectOne((r) => r.url.includes('/assignments'));
+    expect(req1.request.method).toBe('GET');
+    req1.flush({
       content: [ASSIGNMENT],
       page: 0,
       size: 20,
@@ -68,22 +70,28 @@ describe('MyLearningPanelComponent', () => {
 
     call('onQueryChange', { pageIndex: 1, pageSize: 10, search: 'eth' });
     await settle(fixture);
-    http.expectOne((r) => r.url.includes('/assignments')).flush(PAGE);
+    const req2 = http.expectOne((r) => r.url.includes('/assignments'));
+    expect(req2.request.method).toBe('GET');
+    req2.flush(PAGE);
     await settle(fixture);
 
     call('onTypeChange', { target: { value: 'MANDATORY' } } as unknown as Event);
     await settle(fixture);
-    http.expectOne((r) => r.url.includes('/assignments')).flush(PAGE);
+    const req3 = http.expectOne((r) => r.url.includes('/assignments'));
+    expect(req3.request.method).toBe('GET');
+    req3.flush(PAGE);
     await settle(fixture);
 
-    http.verify();
+    expect(() => http.verify()).not.toThrow();
   }, 20_000);
 
   it('accepts one assignment and accept-all', async () => {
     const fixture = TestBed.createComponent(MyLearningPanelComponent);
     fixture.componentRef.setInput('canAccept', true);
     await settle(fixture);
-    http.expectOne((r) => r.url.includes('/assignments')).flush({
+    const req1 = http.expectOne((r) => r.url.includes('/assignments'));
+    expect(req1.request.method).toBe('GET');
+    req1.flush({
       content: [ASSIGNMENT],
       page: 0,
       size: 20,
@@ -97,21 +105,29 @@ describe('MyLearningPanelComponent', () => {
       (cmp as unknown as Record<string, (...a: unknown[]) => unknown>)[method](...args);
 
     call('accept', ASSIGNMENT);
-    http
-      .expectOne((r) => r.method === 'POST' && r.url.includes('/assignments/a1/accept'))
-      .flush(ASSIGNMENT);
+    const req2 = http.expectOne(
+      (r) => r.method === 'POST' && r.url.includes('/assignments/a1/accept'),
+    );
+    expect(req2.request.method).toBe('POST');
+    req2.flush(ASSIGNMENT);
     await settle(fixture);
-    http.expectOne((r) => r.url.includes('/assignments')).flush(PAGE);
+    const req3 = http.expectOne((r) => r.url.includes('/assignments'));
+    expect(req3.request.method).toBe('GET');
+    req3.flush(PAGE);
     await settle(fixture);
 
     call('acceptAll');
-    http
-      .expectOne((r) => r.method === 'POST' && r.url.includes('/assignments/accept-all'))
-      .flush({ accepted: 1 });
+    const req4 = http.expectOne(
+      (r) => r.method === 'POST' && r.url.includes('/assignments/accept-all'),
+    );
+    expect(req4.request.method).toBe('POST');
+    req4.flush({ accepted: 1 });
     await settle(fixture);
-    http.expectOne((r) => r.url.includes('/assignments')).flush(PAGE);
+    const req5 = http.expectOne((r) => r.url.includes('/assignments'));
+    expect(req5.request.method).toBe('GET');
+    req5.flush(PAGE);
     await settle(fixture);
-    http.verify();
+    expect(() => http.verify()).not.toThrow();
   }, 20_000);
 
   it('clears acting state on accept error', async () => {

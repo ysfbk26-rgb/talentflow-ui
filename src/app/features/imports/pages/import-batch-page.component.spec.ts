@@ -56,14 +56,16 @@ describe('ImportBatchPageComponent', () => {
     const fixture = TestBed.createComponent(ImportBatchPageComponent);
     fixture.componentRef.setInput('id', 'b1');
     await settle(fixture);
-    http.expectOne((r) => r.url.endsWith('/imports/batches/b1')).flush({
+    const req1 = http.expectOne((r) => r.url.endsWith('/imports/batches/b1'));
+    expect(req1.request.method).toBe('GET');
+    req1.flush({
       batch: BATCH,
       dispositionCounts: { IMPORTED: 8 },
       diagnosticCodeCounts: { DUPLICATE_SKIPPED: 2 },
     });
     flushDiagnostics(http);
     await settle(fixture);
-    http.verify();
+    expect(() => http.verify()).not.toThrow();
   });
 
   it('paginates and filters diagnostics', async () => {
@@ -71,7 +73,9 @@ describe('ImportBatchPageComponent', () => {
     fixture.componentRef.setInput('id', 'b1');
     const cmp = fixture.componentInstance;
     await settle(fixture);
-    http.expectOne((r) => r.url.endsWith('/imports/batches/b1')).flush({
+    const req1 = http.expectOne((r) => r.url.endsWith('/imports/batches/b1'));
+    expect(req1.request.method).toBe('GET');
+    req1.flush({
       batch: BATCH,
       dispositionCounts: {},
       diagnosticCodeCounts: {},
@@ -89,12 +93,14 @@ describe('ImportBatchPageComponent', () => {
 
     fixture.componentRef.setInput('id', 'b2');
     await settle(fixture);
-    http.expectOne((r) => r.url.endsWith('/imports/batches/b2')).flush({
+    const req2 = http.expectOne((r) => r.url.endsWith('/imports/batches/b2'));
+    expect(req2.request.method).toBe('GET');
+    req2.flush({
       batch: { ...BATCH, id: 'b2' },
       dispositionCounts: {},
       diagnosticCodeCounts: {},
     });
     flushDiagnostics(http);
-    http.verify();
+    expect(() => http.verify()).not.toThrow();
   });
 });

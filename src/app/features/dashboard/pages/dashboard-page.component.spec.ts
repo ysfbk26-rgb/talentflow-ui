@@ -106,6 +106,10 @@ describe('DashboardPageComponent', () => {
       cmp as unknown as { remindTarget: { set: (v: { id: string; fullName: string } | null) => void } }
     ).remindTarget.set({ id: 'e2', fullName: 'Report' });
     await settle(fixture);
-    http.verify();
+    expect((cmp as unknown as { remindTarget: () => unknown }).remindTarget()).toEqual({
+      id: 'e2',
+      fullName: 'Report',
+    });
+    expect(() => http.verify()).not.toThrow();
   }, 20_000);
 });

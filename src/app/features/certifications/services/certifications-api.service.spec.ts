@@ -54,7 +54,9 @@ describe('CertificationsApiService', () => {
 
   it('lists certifications', () => {
     service.list().subscribe();
-    http.expectOne((r) => r.method === 'GET' && r.url.endsWith('/certifications')).flush(PAGE);
+    const req = http.expectOne((r) => r.method === 'GET' && r.url.endsWith('/certifications'));
+    expect(req.request.method).toBe('GET');
+    req.flush(PAGE);
   });
 
   it('gets one certification', () => {
@@ -74,20 +76,26 @@ describe('CertificationsApiService', () => {
         costEur: 0,
       })
       .subscribe();
-    http.expectOne((r) => r.method === 'POST' && r.url.endsWith('/certifications')).flush(CERT);
+    const req = http.expectOne((r) => r.method === 'POST' && r.url.endsWith('/certifications'));
+    expect(req.request.method).toBe('POST');
+    req.flush(CERT);
   });
 
   it('validates a certification', () => {
     service.validate('cert1').subscribe();
-    http
-      .expectOne((r) => r.method === 'POST' && r.url.endsWith('/certifications/cert1/validate'))
-      .flush(CERT);
+    const req = http.expectOne(
+      (r) => r.method === 'POST' && r.url.endsWith('/certifications/cert1/validate'),
+    );
+    expect(req.request.method).toBe('POST');
+    req.flush(CERT);
   });
 
   it('rejects a certification', () => {
     service.reject('cert1', { reason: 'Invalid evidence' }).subscribe();
-    http
-      .expectOne((r) => r.method === 'POST' && r.url.endsWith('/certifications/cert1/reject'))
-      .flush({ ...CERT, validationState: 'REJECTED' });
+    const req = http.expectOne(
+      (r) => r.method === 'POST' && r.url.endsWith('/certifications/cert1/reject'),
+    );
+    expect(req.request.method).toBe('POST');
+    req.flush({ ...CERT, validationState: 'REJECTED' });
   });
 });

@@ -101,7 +101,7 @@ describe('BulkAssignDialogComponent', () => {
     const fixture = TestBed.createComponent(BulkAssignDialogComponent);
     fixture.componentRef.setInput('open', false);
     await settle(fixture);
-    http.expectNone((r) => r.url.includes('/catalogue/courses'));
-    http.verify();
+    expect(http.match((r) => r.url.includes('/catalogue/courses'))).toHaveLength(0);
+    expect(() => http.verify()).not.toThrow();
   });
 });

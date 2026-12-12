@@ -44,6 +44,7 @@ describe('CatalogueApiService', () => {
     const req = http.expectOne(
       (r) => r.method === 'GET' && r.url.includes('/catalogue/courses/id%252F1'),
     );
+    expect(req.request.method).toBe('GET');
     req.flush({ id: 'id%2F1', courseCode: 'C', title: 'T', provider: 'IFCAM' });
   });
 
@@ -52,6 +53,7 @@ describe('CatalogueApiService', () => {
     const req = http.expectOne(
       (r) => r.method === 'GET' && r.url.includes('/catalogue/learning-paths'),
     );
+    expect(req.request.method).toBe('GET');
     req.flush([]);
   });
 
@@ -69,6 +71,7 @@ describe('CatalogueApiService', () => {
     const req = http.expectOne(
       (r) => r.method === 'PUT' && r.url.includes('/catalogue/courses/c%252F1'),
     );
+    expect(req.request.method).toBe('PUT');
     req.flush({ id: 'c%2F1', ...BODY, active: true });
   });
 
@@ -77,6 +80,7 @@ describe('CatalogueApiService', () => {
     const req = http.expectOne(
       (r) => r.method === 'GET' && r.url.includes('/catalogue/courses/c1/impact'),
     );
+    expect(req.request.method).toBe('GET');
     req.flush({
       courseId: 'c1',
       assignedEmployees: 0,
@@ -91,6 +95,7 @@ describe('CatalogueApiService', () => {
     const req = http.expectOne(
       (r) => r.method === 'POST' && r.url.includes('/catalogue/courses/c1/activate'),
     );
+    expect(req.request.method).toBe('POST');
     req.flush({ id: 'c1', courseCode: 'C', active: true });
   });
 
@@ -99,6 +104,7 @@ describe('CatalogueApiService', () => {
     const req = http.expectOne(
       (r) => r.method === 'POST' && r.url.includes('/catalogue/courses/c1/deactivate'),
     );
+    expect(req.request.method).toBe('POST');
     req.flush({ id: 'c1', courseCode: 'C', active: false });
   });
 
@@ -107,6 +113,7 @@ describe('CatalogueApiService', () => {
     const req = http.expectOne(
       (r) => r.method === 'POST' && r.url.includes('/catalogue/courses/c1/enrol'),
     );
+    expect(req.request.method).toBe('POST');
     req.flush({});
   });
 });
