@@ -1,0 +1,77 @@
+// ---------------------------------------------------------------------------
+// Glass theme layer: the aurora canvas behind the app plus a .glass utility.
+// The canvas is a fixed layer behind everything, so every translucent surface
+// (var(--bg-surface) and friends) frosts over the same soft gradient.
+// ---------------------------------------------------------------------------
+@use 'mixins' as *;
+
+html {
+  background-color: var(--bg-page);
+}
+
+body {
+  background: transparent;
+}
+
+body::before,
+body::after {
+  content: '';
+  position: fixed;
+  inset: -8vmax;
+  z-index: -1;
+  pointer-events: none;
+}
+
+// Four soft colour fields, drifting very slowly.
+body::before {
+  background:
+    radial-gradient(42vmax 36vmax at 14% 12%, var(--aurora-1), transparent 68%),
+    radial-gradient(38vmax 34vmax at 86% 18%, var(--aurora-2), transparent 68%),
+    radial-gradient(44vmax 36vmax at 68% 88%, var(--aurora-3), transparent 68%),
+    radial-gradient(34vmax 30vmax at 20% 82%, var(--aurora-4), transparent 68%),
+    radial-gradient(26vmax 22vmax at 48% 45%, var(--aurora-2), transparent 70%);
+  filter: blur(40px);
+  animation: tf-aurora 38s ease-in-out infinite alternate;
+}
+
+// Fine grain keeps large blurred areas from banding and adds a material feel.
+body::after {
+  inset: 0;
+  opacity: 0.05;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  mix-blend-mode: overlay;
+}
+
+@keyframes tf-aurora {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+  }
+  50% {
+    transform: translate3d(3vmax, -2vmax, 0) rotate(6deg) scale(1.06);
+  }
+  100% {
+    transform: translate3d(-3vmax, 2vmax, 0) rotate(-4deg) scale(1.02);
+  }
+}
+
+.glass {
+  @include glass;
+  border-radius: var(--radius-xl);
+}
+
+.glass--strong {
+  @include glass(strong);
+}
+
+// Browsers without backdrop-filter get a near-opaque surface so text stays readable.
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root,
+  [data-theme='light'] {
+    --bg-surface: color-mix(in srgb, #fff 92%, transparent);
+    --bg-elevated: #fff;
+  }
+  [data-theme='dark'] {
+    --bg-surface: color-mix(in srgb, #161c2a 94%, transparent);
+    --bg-elevated: #1b2232;
+  }
+}

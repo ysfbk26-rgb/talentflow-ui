@@ -1,0 +1,305 @@
+<div class="page">
+  <header class="page-header">
+    <div>
+      <h2 class="page-header__title">{{ greeting() }}</h2>
+      <p class="page-header__subtitle">
+        You are signed in as <strong>{{ roleLabel() }}</strong>. Compliance figures are live for
+        your scope at reference date <strong>{{ kpi()?.referenceDate ?? '-' }}</strong>.
+      </p>
+    </div>
+  </header>
+
+  <section class="grid grid--kpis" aria-label="Key figures">
+    @if (canSeeDirectory()) {
+      <app-kpi-card
+        label="Employees in scope"
+        icon="users"
+        tone="primary"
+        hint="HR register"
+        [value]="employeeCount()"
+        [loading]="employeeTotal.isLoading()"
+      />
+    }
+    <app-kpi-card
+      label="Catalogue courses"
+      icon="book-open"
+      tone="success"
+      hint="IFCAM · LinkedIn · Pluralsight"
+      [value]="courseCount()"
+      [loading]="courses.isLoading()"
+    />
+    <app-kpi-card
+      label="Learning paths"
+      icon="layers"
+      tone="neutral"
+      hint="Mandatory module tracks"
+      [value]="pathCount()"
+      [loading]="paths.isLoading()"
+    />
+    @if (canSeeImports()) {
+      <app-kpi-card
+        label="Import batches"
+        icon="upload"
+        tone="warning"
+        hint="All sources"
+        [value]="batchCount()"
+        [loading]="batchTotal.isLoading()"
+      />
+    }
+  </section>
+
+  <section class="grid grid--kpis" aria-label="Compliance KPIs">
+    <app-kpi-card
+      label="Active headcount"
+      icon="users"
+      tone="primary"
+      [hint]="'Scope: ' + (kpi()?.scope ?? '-')"
+      [value]="kpi()?.activeHeadcount"
+      [loading]="overview.isLoading()"
+    />
+    <app-kpi-card
+      label="Employee compliance rate"
+      icon="shield-check"
+      tone="success"
+      suffix="%"
+      [hint]="
+        kpi()
+          ? kpi()!.employeeComplianceRate.numerator +
+            ' / ' +
+            kpi()!.employeeComplianceRate.denominator +
+            ' concerned'
+          : ''
+      "
+      [value]="formatRate(kpi()?.employeeComplianceRate)"
+      [loading]="overview.isLoading()"
+    />
+    <app-kpi-card
+      label="Non-compliant / at risk"
+      icon="shield-check"
+      tone="danger"
+      [hint]="(kpi()?.employeesByState?.UNRESOLVED ?? 0) + ' unresolved'"
+      [value]="
+        kpi()
+          ? kpi()!.employeesByState.NON_COMPLIANT + ' / ' + kpi()!.employeesByState.AT_RISK
+          : null
+      "
+      [loading]="overview.isLoading()"
+    />
+    <app-kpi-card
+      label="Observed learning hours"
+      icon="book-open"
+      tone="neutral"
+      [hint]="
+        kpi()
+          ? kpi()!.completedActivities +
+            ' completed · ' +
+            kpi()!.missingHoursRecords +
+            ' rows without hours'
+          : ''
+      "
+      [value]="formatHours(kpi()?.observedHours)"
+      [loading]="overview.isLoading()"
+    />
+    <app-kpi-card
+      label="Learning path progress"
+      icon="layers"
+      tone="warning"
+      suffix="%"
+      [hint]="
+        kpi()
+          ? kpi()!.learningPathsCompleted +
+            ' of ' +
+            kpi()!.learningPathAssignments +
+            ' paths complete'
+          : ''
+      "
+      [value]="formatRate(kpi()?.learningPathAverageProgress)"
+      [loading]="overview.isLoading()"
+    />
+  </section>
+
+  @if (isOrgWide()) {
+    <app-card
+      class="dashboard-section"
+      title="Compliance by business unit"
+      subtitle="Numerators and denominators are summed across BUs, never averaged"
+      [padded]="false"
+    >
+      <a card-actions appButton variant="ghost" size="sm" routerLink="/compliance"
+        >Details <app-icon name="chevron-right" [size]="16"
+      /></a>
+      <app-data-table
+        caption="Compliance by business unit"
+        emptyTitle="No compliance data"
+        [bordered]="false"
+        [rows]="buRows()"
+        [columns]="buColumns"
+        [loading]="buReport.isLoading()"
+        [pageSize]="10"
+      >
+        <ng-template appCell="businessUnitName" [appCellOf]="buRows()" let-r>
+          <span class="cell-primary">{{ r.businessUnitName }}</span>
+          @if (r.unknown) {
+            <app-badge tone="warning">Unresolved BU</app-badge>
+          }
+        </ng-template>
+        <ng-template appCell="rate" [appCellOf]="buRows()" let-r
+          >{{ formatRate(r.employeeComplianceRate)
+          }}{{ r.employeeComplianceRate.value === null ? '' : '%' }}</ng-template
+        >
+        <ng-template appCell="obligationRate" [appCellOf]="buRows()" let-r
+          >{{ formatRate(r.obligationComplianceRate)
+          }}{{ r.obligationComplianceRate.value === null ? '' : '%' }}</ng-template
+        >
+        <ng-template appCell="observedHours" [appCellOf]="buRows()" let-r>{{
+          formatHours(r.observedHours)
+        }}</ng-template>
+      </app-data-table>
+      @if (buTotal(); as t) {
+        <p card-footer class="cell-secondary">
+          Total: {{ t.headcount }} active · employee rate
+          {{ formatRate(t.employeeComplianceRate) }}% · obligation rate
+          {{ formatRate(t.obligationComplianceRate) }}%
+        </p>
+      }
+    </app-card>
+  } @else {
+    <app-card
+      class="dashboard-section"
+      [title]="isManager() ? 'Team obligations' : 'My obligations'"
+      subtitle="Most urgent first"
+      [padded]="false"
+    >
+      <a card-actions appButton variant="ghost" size="sm" routerLink="/compliance"
+        >All obligations <app-icon name="chevron-right" [size]="16"
+      /></a>
+      <app-data-table
+        caption="Open obligations"
+        emptyTitle="No obligations"
+        emptyMessage="Nothing is required from your scope right now."
+        [bordered]="false"
+        [searchable]="false"
+        [paginated]="false"
+        [rows]="obligationRows()"
+        [columns]="obligationColumns"
+        [loading]="openObligations.isLoading()"
+      >
+        <ng-template appCell="subject" [appCellOf]="obligationRows()" let-o>
+          <span class="cell-primary">{{ o.course?.title ?? o.certification?.name ?? '-' }}</span>
+          <span class="cell-secondary">{{ o.sources.join(', ') }}</span>
+          @if (
+            isManager() && o.employee.id !== selfEmployeeId() && o.complianceStatus !== 'COMPLIANT'
+          ) {
+            <span class="cell-secondary">
+              {{ o.employee.fullName }} ·
+              <button
+                appButton
+                size="sm"
+                variant="ghost"
+                type="button"
+                (click)="remindTarget.set({ id: o.employee.id, fullName: o.employee.fullName })"
+              >
+                Send reminder
+              </button>
+            </span>
+          }
+        </ng-template>
+        <ng-template appCell="targetDate" [appCellOf]="obligationRows()" let-o>{{
+          o.targetDate ?? '-'
+        }}</ng-template>
+        <ng-template appCell="complianceStatus" [appCellOf]="obligationRows()" let-o>
+          <app-status-pill [status]="o.complianceStatus" />
+        </ng-template>
+      </app-data-table>
+    </app-card>
+  }
+
+  <div class="grid grid--main-aside">
+    <app-card
+      title="Catalogue snapshot"
+      subtitle="Latest courses from the shared catalogue"
+      [padded]="false"
+    >
+      <a card-actions appButton variant="ghost" size="sm" routerLink="/catalogue"
+        >View all <app-icon name="chevron-right" [size]="16"
+      /></a>
+      <app-data-table
+        caption="Catalogue snapshot"
+        emptyTitle="No courses yet"
+        emptyMessage="Import the catalogue file (Training role) to populate this table."
+        [bordered]="false"
+        [searchable]="false"
+        [paginated]="false"
+        [rows]="courseRows()"
+        [columns]="courseColumns"
+        [loading]="courses.isLoading()"
+      >
+        <ng-template appCell="title" [appCellOf]="courseRows()" let-course>
+          <span class="cell-primary">{{ course.title }}</span>
+          <span class="cell-secondary"
+            >{{ course.courseCode }} · {{ course.category ?? 'Uncategorised' }}</span
+          >
+        </ng-template>
+        <ng-template appCell="provider" [appCellOf]="courseRows()" let-course>
+          <app-badge [tone]="providerTones[course.provider]">{{
+            providerLabels[course.provider]
+          }}</app-badge>
+        </ng-template>
+        <ng-template appCell="active" [appCellOf]="courseRows()" let-course>
+          <app-status-pill [status]="course.active ? 'ACTIVE' : 'INACTIVE'" />
+        </ng-template>
+      </app-data-table>
+    </app-card>
+
+    <div class="stack">
+      <app-card title="Your session" subtitle="From GET /auth/me">
+        @if (auth.user(); as user) {
+          <dl class="detail-list">
+            <div>
+              <dt>Email</dt>
+              <dd>{{ user.email }}</dd>
+            </div>
+            <div>
+              <dt>Active role</dt>
+              <dd>
+                <app-badge tone="primary">{{ roleLabel() }}</app-badge>
+              </dd>
+            </div>
+            @if (user.employee; as employee) {
+              <div>
+                <dt>Employee</dt>
+                <dd>{{ employee.fullName }}</dd>
+              </div>
+              <div>
+                <dt>Job title</dt>
+                <dd>{{ employee.jobTitle ?? '-' }}</dd>
+              </div>
+              <div>
+                <dt>Business unit</dt>
+                <dd>{{ employee.businessUnit ?? '-' }}</dd>
+              </div>
+              <div>
+                <dt>Manager</dt>
+                <dd>{{ employee.managerName ?? '-' }}</dd>
+              </div>
+            } @else {
+              <div>
+                <dt>Employee</dt>
+                <dd class="text-muted">Not linked yet. Import the HR register.</dd>
+              </div>
+            }
+          </dl>
+        }
+      </app-card>
+      <app-card title="Status language" subtitle="One semantic token per status, in both themes">
+        <div class="cluster">
+          @for (status of statuses; track status) {
+            <app-status-pill [status]="status" />
+          }
+        </div>
+      </app-card>
+    </div>
+  </div>
+</div>
+
+<app-remind-dialog [target]="remindTarget()" (closed)="remindTarget.set(null)" />

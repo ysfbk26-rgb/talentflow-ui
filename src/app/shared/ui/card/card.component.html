@@ -1,0 +1,15 @@
+@if (title() || subtitle()) {
+  <header class="header">
+    <div class="heading">
+      @if (title()) {
+        <h2 class="title">{{ title() }}</h2>
+      }
+      @if (subtitle()) {
+        <p class="subtitle">{{ subtitle() }}</p>
+      }
+    </div>
+    <div class="actions"><ng-content select="[card-actions]" /></div>
+  </header>
+}
+<div class="body" [class.body--flush]="!padded()"><ng-content /></div>
+<div class="footer"><ng-content select="[card-footer]" /></div>

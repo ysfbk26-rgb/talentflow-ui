@@ -1,0 +1,78 @@
+.chat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.chat__messages {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-height: 60vh;
+  overflow-y: auto;
+  padding-right: var(--space-2);
+}
+
+.bubble {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-width: min(46rem, 92%);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-lg, 0.75rem);
+  border: 1px solid var(--border-subtle);
+}
+
+.bubble--question {
+  align-self: flex-end;
+  background: var(--color-primary-soft);
+  color: var(--color-primary-soft-text);
+}
+
+.bubble--answer {
+  align-self: flex-start;
+  background: var(--bg-surface-subtle);
+  color: var(--text-primary);
+}
+
+.bubble--refused {
+  border-color: var(--status-non-compliant-bg);
+}
+
+.bubble__meta {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.answer {
+  margin: 0;
+  white-space: pre-line;
+}
+
+.refusal {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.citation {
+  border: 0;
+  padding: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.citation:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.composer {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-end;
+
+  .textarea {
+    flex: 1;
+  }
+}

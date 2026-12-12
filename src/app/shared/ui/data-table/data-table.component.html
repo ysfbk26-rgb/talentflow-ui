@@ -1,0 +1,159 @@
+<div class="dt" [class.dt--bordered]="bordered()">
+  <div class="toolbar">
+    @if (searchable()) {
+      <label class="search">
+        <app-icon name="search" [size]="16" />
+        <span class="sr-only">Search</span>
+        <input
+          class="input input--sm"
+          type="search"
+          [value]="searchInput()"
+          [placeholder]="searchPlaceholder()"
+          (input)="onSearch($event)"
+        />
+      </label>
+    }
+    <div class="actions"><ng-content select="[table-actions]" /></div>
+  </div>
+
+  <div class="scroll">
+    <table class="table" [class.table--dense]="dense()" [attr.aria-busy]="loading()">
+      @if (caption()) {
+        <caption class="sr-only">
+          {{
+            caption()
+          }}
+        </caption>
+      }
+      <thead>
+        <tr>
+          @for (col of columns(); track col.key) {
+            <th
+              scope="col"
+              [class]="cellClass(col)"
+              [style.width]="col.width"
+              [attr.aria-sort]="ariaSort(col)"
+            >
+              @if (col.sortable) {
+                <button
+                  type="button"
+                  class="sort"
+                  [class.sort--active]="ariaSort(col) !== 'none'"
+                  (click)="toggleSort(col)"
+                >
+                  {{ col.header }} <app-icon [name]="sortIcon(col)" [size]="13" />
+                </button>
+              } @else {
+                {{ col.header }}
+              }
+            </th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @if (loading()) {
+          @for (i of skeletonRows(); track i) {
+            <tr>
+              @for (col of columns(); track col.key) {
+                <td [class]="cellClass(col)"><span class="skeleton"></span></td>
+              }
+            </tr>
+          }
+        } @else {
+          @for (row of visibleRows(); track trackBy()(row, $index); let i = $index) {
+            <tr
+              [class.clickable]="rowClickable()"
+              [attr.tabindex]="rowClickable() ? 0 : null"
+              (click)="onRowClick(row)"
+              (keydown)="onRowKeydown($event, row)"
+            >
+              @for (col of columns(); track col.key) {
+                <td [class]="cellClass(col)">
+                  @if (templates().get(col.key); as tpl) {
+                    <ng-container
+                      [ngTemplateOutlet]="tpl"
+                      [ngTemplateOutletContext]="{
+                        $implicit: row,
+                        row: row,
+                        value: cellValue(row, col),
+                        index: i,
+                      }"
+                    />
+                  } @else {
+                    {{ display(cellValue(row, col)) }}
+                  }
+                </td>
+              }
+            </tr>
+          } @empty {
+            <tr class="empty-row">
+              <td [attr.colspan]="columns().length">
+                <div class="empty-state">
+                  <span class="empty-state__icon"><app-icon name="inbox" [size]="22" /></span>
+                  <p class="empty-state__title">
+                    {{ searchTerm() ? 'No matching results' : emptyTitle() }}
+                  </p>
+                  <p class="empty-state__message">
+                    {{
+                      searchTerm()
+                        ? 'Nothing matches "' + searchTerm() + '". Try another search.'
+                        : emptyMessage()
+                    }}
+                  </p>
+                </div>
+              </td>
+            </tr>
+          }
+        }
+      </tbody>
+    </table>
+  </div>
+
+  @if (paginated()) {
+    <div class="footer">
+      <p class="range">
+        @if (total() > 0) {
+          Showing <strong>{{ rangeStart() | number }}-{{ rangeEnd() | number }}</strong> of
+          <strong>{{ total() | number }}</strong>
+        } @else {
+          No results
+        }
+      </p>
+      <div class="pager">
+        <label class="page-size">
+          <span>Rows</span>
+          <select class="select select--sm" (change)="onPageSizeChange($event)">
+            @for (option of pageSizeOptions(); track option) {
+              <option [value]="option" [selected]="option === size()">{{ option }}</option>
+            }
+          </select>
+        </label>
+        <span class="nowrap">Page {{ safePage() + 1 }} of {{ pageCount() }}</span>
+        <button
+          appButton
+          variant="secondary"
+          size="sm"
+          iconOnly
+          type="button"
+          aria-label="Previous page"
+          [disabled]="safePage() === 0 || loading()"
+          (click)="goToPage(safePage() - 1)"
+        >
+          <app-icon name="chevron-left" [size]="16" />
+        </button>
+        <button
+          appButton
+          variant="secondary"
+          size="sm"
+          iconOnly
+          type="button"
+          aria-label="Next page"
+          [disabled]="safePage() >= pageCount() - 1 || loading()"
+          (click)="goToPage(safePage() + 1)"
+        >
+          <app-icon name="chevron-right" [size]="16" />
+        </button>
+      </div>
+    </div>
+  }
+</div>

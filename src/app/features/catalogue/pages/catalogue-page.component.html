@@ -1,0 +1,159 @@
+<div class="page">
+  <header class="page-header">
+    <div>
+      <h2 class="page-header__title">Catalogue</h2>
+      <p class="page-header__subtitle">
+        Shared course catalogue across IFCAM, LinkedIn Learning and Pluralsight, plus mandatory
+        learning paths.
+      </p>
+    </div>
+    @if (isTraining()) {
+      <div class="page-header__actions cluster">
+        <button appButton variant="secondary" type="button" (click)="openBulk(null)">
+          Bulk assign mandatory
+        </button>
+        <button appButton type="button" (click)="openCreate()">+ New course</button>
+      </div>
+    }
+  </header>
+
+  <app-data-table
+    mode="server"
+    caption="Courses"
+    searchPlaceholder="Search code, title or category"
+    emptyTitle="No courses found"
+    emptyMessage="Import the catalogue file (Training role) to populate the catalogue."
+    [rows]="courseRows()"
+    [columns]="courseColumns"
+    [loading]="courses.isLoading()"
+    [totalItems]="courseTotal()"
+    [pageIndex]="query().page ?? 0"
+    [pageSize]="query().size ?? 20"
+    (queryChange)="onQueryChange($event)"
+  >
+    <div table-actions class="filters">
+      <label class="sr-only" for="course-provider">Provider</label>
+      <select id="course-provider" class="select select--sm" (change)="onProviderChange($event)">
+        <option value="">All providers</option>
+        @for (provider of providers; track provider) {
+          <option [value]="provider">{{ providerLabels[provider] }}</option>
+        }
+      </select>
+      <label class="sr-only" for="course-paid">Pricing</label>
+      <select id="course-paid" class="select select--sm" (change)="onPaidChange($event)">
+        <option value="">Paid and free</option>
+        <option value="true">Paid only</option>
+        <option value="false">Free only</option>
+      </select>
+    </div>
+    <ng-template appCell="courseCode" [appCellOf]="courseRows()" let-course>
+      <span class="mono">{{ course.courseCode }}</span>
+    </ng-template>
+    <ng-template appCell="title" [appCellOf]="courseRows()" let-course>
+      <span class="cell-primary">{{ course.title }}</span>
+      <span class="cell-secondary">{{ course.category ?? 'Uncategorised' }}</span>
+    </ng-template>
+    <ng-template appCell="provider" [appCellOf]="courseRows()" let-course>
+      <app-badge [tone]="providerTones[course.provider]">{{
+        providerLabels[course.provider]
+      }}</app-badge>
+    </ng-template>
+    <ng-template appCell="durationHours" [appCellOf]="courseRows()" let-course>
+      <span class="tabular">{{
+        course.durationHours === null ? '-' : (course.durationHours | number: '1.0-1') + ' h'
+      }}</span>
+    </ng-template>
+    <ng-template appCell="costEur" [appCellOf]="courseRows()" let-course>
+      @if (course.paid && course.costEur !== null) {
+        <span class="tabular">{{ course.costEur | currency: 'EUR' }}</span>
+      } @else {
+        <app-badge tone="success">Free</app-badge>
+      }
+    </ng-template>
+    <ng-template appCell="active" [appCellOf]="courseRows()" let-course>
+      <app-status-pill [status]="course.active ? 'ACTIVE' : 'INACTIVE'" />
+    </ng-template>
+    <ng-template appCell="actions" [appCellOf]="courseRows()" let-course>
+      <div class="cluster">
+        @if (isTraining()) {
+          <button appButton size="sm" variant="ghost" type="button" (click)="openEdit(course)">
+            Edit
+          </button>
+          @if (course.active) {
+            <button appButton size="sm" variant="ghost" type="button" (click)="openBulk(course)">
+              Assign
+            </button>
+          }
+          <button
+            appButton
+            size="sm"
+            type="button"
+            [variant]="course.active ? 'danger' : 'secondary'"
+            [loading]="acting() === course.id"
+            (click)="toggleActive(course)"
+          >
+            {{ course.active ? 'Deactivate' : 'Activate' }}
+          </button>
+        }
+        @if (isManager() && course.active) {
+          <button
+            appButton
+            size="sm"
+            variant="secondary"
+            type="button"
+            (click)="assigning.set(course)"
+          >
+            Assign / Recommend
+          </button>
+        }
+        @if (isEmployee() && course.active && !course.paid) {
+          <button
+            appButton
+            size="sm"
+            variant="secondary"
+            type="button"
+            [loading]="acting() === course.id"
+            (click)="enrol(course)"
+          >
+            Self-enrol (free)
+          </button>
+        }
+      </div>
+    </ng-template>
+  </app-data-table>
+
+  <app-card
+    title="Learning paths"
+    subtitle="Client-side table: search, sort and pagination happen in the browser"
+    [padded]="false"
+  >
+    <app-data-table
+      caption="Learning paths"
+      searchPlaceholder="Search learning paths"
+      emptyTitle="No learning paths"
+      emptyMessage="Import the learning-paths file to see mandatory module tracks."
+      [bordered]="false"
+      [rows]="pathRows()"
+      [columns]="pathColumns"
+      [loading]="paths.isLoading()"
+      [initialSort]="{ key: 'pathCode', direction: 'asc' }"
+    >
+      <ng-template appCell="pathCode" [appCellOf]="pathRows()" let-path>
+        <span class="mono">{{ path.pathCode }}</span>
+      </ng-template>
+    </app-data-table>
+  </app-card>
+
+  <app-course-form-dialog
+    [open]="formOpen()"
+    [course]="editing()"
+    (closed)="formOpen.set(false)"
+    (saved)="onSaved()"
+  />
+  <app-bulk-assign-dialog
+    [open]="bulkOpen()"
+    [initialCourseId]="bulkCourseId()"
+    (closed)="bulkOpen.set(false)"
+  />
+  <app-assign-dialog [course]="assigning()" (closed)="assigning.set(null)" />
+</div>

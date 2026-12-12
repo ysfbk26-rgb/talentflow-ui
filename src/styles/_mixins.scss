@@ -1,0 +1,44 @@
+// Sass helpers for component stylesheets. CSS variables cannot be used in
+// media queries, so breakpoints live here:  @use 'styles/mixins' as *;
+@use 'sass:map';
+
+$breakpoints: (
+  sm: 640px,
+  md: 960px,
+  lg: 1200px,
+  xl: 1440px,
+);
+
+@mixin up($bp) {
+  @media (min-width: map.get($breakpoints, $bp)) {
+    @content;
+  }
+}
+
+@mixin down($bp) {
+  @media (max-width: (map.get($breakpoints, $bp) - 0.02px)) {
+    @content;
+  }
+}
+
+@mixin truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// Frosted-glass surface. $level: 'base' for cards/panels, 'strong' for
+// floating layers (modal, popover, toast, sidebar) that sit over content.
+@mixin glass($level: base) {
+  @if $level == strong {
+    background: var(--bg-elevated);
+    -webkit-backdrop-filter: var(--glass-blur-strong);
+    backdrop-filter: var(--glass-blur-strong);
+  } @else {
+    background: var(--glass-sheen), var(--bg-surface);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+  }
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+}

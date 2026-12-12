@@ -1,0 +1,75 @@
+@use 'styles/mixins' as *;
+
+.modal {
+  width: var(--modal-width, 560px);
+  max-width: calc(100vw - 2rem);
+  max-height: calc(100dvh - 2rem);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-primary);
+  overflow: visible;
+}
+.modal--sm {
+  --modal-width: 420px;
+}
+.modal--lg {
+  --modal-width: 860px;
+}
+.modal::backdrop {
+  background: var(--bg-overlay);
+  -webkit-backdrop-filter: blur(8px) saturate(120%);
+  backdrop-filter: blur(8px) saturate(120%);
+}
+.modal[open] {
+  animation: tf-modal-in var(--duration-base) var(--ease-standard);
+}
+.panel {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 2rem);
+  @include glass(strong);
+  border-radius: var(--radius-2xl);
+  box-shadow: var(--glass-highlight), var(--shadow-lg);
+  overflow: hidden;
+}
+.header {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-5) var(--space-6) var(--space-4);
+  border-bottom: 1px solid var(--border-subtle);
+}
+.heading {
+  flex: 1;
+  min-width: 0;
+}
+.title {
+  font-size: var(--text-lg);
+}
+.description {
+  margin-top: var(--space-1);
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+.body {
+  padding: var(--space-5) var(--space-6);
+  overflow-y: auto;
+}
+.footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-6);
+  border-top: 1px solid var(--border-subtle);
+  background: var(--bg-surface-subtle);
+}
+.footer:empty {
+  display: none;
+}
+@keyframes tf-modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}

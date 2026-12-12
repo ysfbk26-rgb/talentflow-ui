@@ -1,0 +1,39 @@
+.coming-soon {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-10) var(--space-4);
+  text-align: center;
+}
+.icon {
+  width: 3.5rem;
+  height: 3.5rem;
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+  border-color: transparent;
+}
+.heading {
+  font-size: var(--text-xl);
+}
+.text {
+  max-width: 60ch;
+  color: var(--text-secondary);
+}
+.list {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+  text-align: start;
+}
+.list li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-secondary);
+}
+.list app-icon {
+  color: var(--color-success);
+}

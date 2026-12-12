@@ -1,0 +1,409 @@
+<div class="page">
+  <header class="page-header">
+    <div>
+      <h2 class="page-header__title">Training requests</h2>
+      <p class="page-header__subtitle">
+        Sequential approvals: Manager, then Training, then Finance for paid requests. Any rejection
+        ends the request.
+      </p>
+    </div>
+    <div class="page-header__actions">
+      <button appButton variant="primary" type="button" (click)="openNew()">
+        <app-icon name="plus" [size]="16" /> New request
+      </button>
+    </div>
+  </header>
+
+  @if (isApprover()) {
+    <div class="cluster tabs" role="tablist">
+      <button
+        appButton
+        size="sm"
+        type="button"
+        role="tab"
+        [variant]="tab() === 'requests' ? 'primary' : 'ghost'"
+        [attr.aria-selected]="tab() === 'requests'"
+        (click)="setTab('requests')"
+      >
+        Requests &amp; approval queue
+      </button>
+      <button
+        appButton
+        size="sm"
+        type="button"
+        role="tab"
+        [variant]="tab() === 'approvers' ? 'primary' : 'ghost'"
+        [attr.aria-selected]="tab() === 'approvers'"
+        (click)="setTab('approvers')"
+      >
+        Approver configuration
+      </button>
+    </div>
+  }
+
+  @switch (tab()) {
+    @case ('requests') {
+      <app-data-table
+        mode="server"
+        caption="Training requests"
+        searchPlaceholder="Search code, employee or course"
+        emptyTitle="No requests"
+        emptyMessage="No training request matches these filters for your scope."
+        [rows]="rows()"
+        [columns]="columns"
+        [loading]="requests.isLoading()"
+        [totalItems]="total()"
+        [pageIndex]="query().page ?? 0"
+        [pageSize]="query().size ?? 20"
+        [pageSizeOptions]="[10, 20, 50, 100]"
+        [rowClickable]="true"
+        (rowClick)="open($event)"
+        (queryChange)="onQueryChange($event)"
+      >
+        <div table-actions class="filters">
+          <label class="sr-only" for="request-state">State</label>
+          <select id="request-state" class="select select--sm" (change)="onStateFilter($event)">
+            <option value="">All states</option>
+            @for (state of states; track state) {
+              <option [value]="state">{{ state }}</option>
+            }
+          </select>
+          <label class="sr-only" for="request-paid">Cost</label>
+          <select id="request-paid" class="select select--sm" (change)="onPaidFilter($event)">
+            <option value="">Paid and free</option>
+            <option value="true">Paid only</option>
+            <option value="false">Free only</option>
+          </select>
+          @if (isApprover()) {
+            <button
+              appButton
+              size="sm"
+              type="button"
+              [variant]="query().pendingMyApproval ? 'primary' : 'secondary'"
+              [attr.aria-pressed]="!!query().pendingMyApproval"
+              (click)="togglePendingMine()"
+            >
+              <app-icon name="inbox" [size]="16" /> Pending my approval
+            </button>
+          }
+        </div>
+        <ng-template appCell="requestCode" [appCellOf]="rows()" let-r>
+          <span class="cell-primary mono">{{ r.requestCode }}</span>
+          <span class="cell-secondary">{{ r.requestDate | date: 'mediumDate' }}</span>
+        </ng-template>
+        <ng-template appCell="employee" [appCellOf]="rows()" let-r>
+          <span class="cell-primary">{{ r.employee.fullName }}</span>
+          <span class="cell-secondary">{{ r.employee.businessUnitName ?? '-' }}</span>
+        </ng-template>
+        <ng-template appCell="subject" [appCellOf]="rows()" let-r>
+          <span class="cell-primary">{{ r.title ?? '-' }}</span>
+          <span class="cell-secondary">{{
+            r.courseCode ?? (r.subjectType === 'CERTIFICATION' ? 'Certification' : 'Free text')
+          }}</span>
+        </ng-template>
+        <ng-template appCell="cost" [appCellOf]="rows()" let-r>
+          <span class="tabular">{{ r.costEur | currency: 'EUR' }}</span>
+        </ng-template>
+        <ng-template appCell="stages" [appCellOf]="rows()" let-r>
+          <ol class="stages" aria-label="Approval stages">
+            @for (s of stageStates(r); track s.role) {
+              <li class="stage stage--{{ s.visual }}">{{ s.role }}</li>
+            }
+          </ol>
+        </ng-template>
+        <ng-template appCell="state" [appCellOf]="rows()" let-r>
+          <app-status-pill [status]="r.state" />
+          @if (r.canDecide) {
+            <app-badge tone="warning">Your action</app-badge>
+          }
+        </ng-template>
+      </app-data-table>
+    }
+    @case ('approvers') {
+      <div class="approver-grid">
+        @for (cfg of approverRows(); track cfg.role) {
+          <app-card
+            [title]="cfg.sequenceNo + '. ' + cfg.role"
+            [subtitle]="cfg.paidOnly ? 'Paid requests only' : 'All requests'"
+          >
+            <p class="text-sm text-secondary">{{ cfg.defaultRule }}</p>
+            @if (cfg.approvers.length) {
+              <ul class="approver-list">
+                @for (a of cfg.approvers; track a.userId) {
+                  <li>
+                    <span class="cell-primary">{{ a.fullName ?? a.email }}</span>
+                    <span class="cell-secondary">{{ a.email }}</span>
+                  </li>
+                }
+              </ul>
+            } @else {
+              <app-badge tone="neutral">Default rule</app-badge>
+            }
+            @if (isTraining()) {
+              <div class="approver-actions">
+                <button
+                  appButton
+                  size="sm"
+                  variant="secondary"
+                  type="button"
+                  (click)="pickRole(cfg.role)"
+                >
+                  Change approver
+                </button>
+              </div>
+            }
+          </app-card>
+        }
+      </div>
+    }
+  }
+
+  <!-- Detail -->
+  <app-modal
+    size="lg"
+    [open]="selectedId() !== null"
+    [title]="selected()?.requestCode ?? 'Request'"
+    [description]="
+      selected() ? selected()!.employee.fullName + ' · ' + (selected()!.title ?? '') : ''
+    "
+    (closed)="close()"
+  >
+    @if (selected(); as r) {
+      <div class="stack">
+        <ol class="stages stages--lg" aria-label="Approval stages">
+          @for (s of stageStates(r); track s.role) {
+            <li class="stage stage--{{ s.visual }}">{{ s.role }}</li>
+          }
+        </ol>
+        <dl class="detail-list">
+          <dt>State</dt>
+          <dd><app-status-pill [status]="r.state" /></dd>
+          <dt>Current stage</dt>
+          <dd>{{ r.currentStage ?? 'Closed' }}</dd>
+          <dt>Cost</dt>
+          <dd>{{ r.costEur | currency: 'EUR' }} ({{ r.paid ? 'paid' : 'free' }})</dd>
+          <dt>Duration</dt>
+          <dd>{{ r.durationHours != null ? r.durationHours + ' h' : '-' }}</dd>
+          <dt>Cost centre</dt>
+          <dd>{{ r.costCentre ?? '-' }}</dd>
+          <dt>Requested</dt>
+          <dd>{{ r.requestDate | date: 'mediumDate' }}</dd>
+          <dt>Justification</dt>
+          <dd class="justification">{{ r.justification }}</dd>
+        </dl>
+        <h3 class="section-title">Decision history</h3>
+        @if (r.decisions?.length) {
+          <ul class="decision-list">
+            @for (d of r.decisions; track d.id) {
+              <li class="decision">
+                <app-status-pill [status]="d.decision" />
+                <div>
+                  <span class="cell-primary">{{ d.sequenceNo }}. {{ d.role }}</span>
+                  <span class="cell-secondary">
+                    {{ d.decisionDate | date: 'mediumDate' }} ·
+                    {{
+                      d.seeded
+                        ? 'Seeded (role-level, no individual approver)'
+                        : (d.approverName ?? d.approverEmail)
+                    }}
+                  </span>
+                  @if (d.comment) {
+                    <span class="text-sm">“{{ d.comment }}”</span>
+                  }
+                </div>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="text-muted text-sm">No decision yet.</p>
+        }
+        @if (r.canDecide) {
+          <div class="field">
+            <label class="field__label" for="decision-comment">Comment (optional)</label>
+            <textarea
+              id="decision-comment"
+              class="textarea"
+              rows="2"
+              maxlength="1000"
+              [value]="comment()"
+              (input)="comment.set(inputValue($event))"
+            ></textarea>
+          </div>
+        }
+      </div>
+    } @else {
+      <div class="skeleton detail-skeleton"></div>
+    }
+    @if (selected()?.canDecide) {
+      <ng-container ngProjectAs="[modal-footer]">
+        <button
+          modal-footer
+          appButton
+          variant="danger"
+          type="button"
+          [loading]="deciding() === 'REJECTED'"
+          [disabled]="deciding() !== null"
+          (click)="decide('REJECTED')"
+        >
+          Reject
+        </button>
+        <button
+          modal-footer
+          appButton
+          variant="primary"
+          type="button"
+          [loading]="deciding() === 'APPROVED'"
+          [disabled]="deciding() !== null"
+          (click)="decide('APPROVED')"
+        >
+          Approve
+        </button>
+      </ng-container>
+    }
+    <button modal-footer appButton variant="secondary" type="button" (click)="close()">
+      Close
+    </button>
+  </app-modal>
+
+  <!-- New request -->
+  <app-modal
+    [open]="newOpen()"
+    title="New training request"
+    description="Pick a catalogue course or enter a title. Paid requests also need Finance approval."
+    (closed)="newOpen.set(false)"
+  >
+    <form class="stack" (submit)="$event.preventDefault(); submit()">
+      <div class="field">
+        <label class="field__label" for="nr-course">Catalogue course</label>
+        <select
+          id="nr-course"
+          class="select"
+          [value]="form().courseId"
+          (change)="patchForm('courseId', $event)"
+        >
+          <option value="">— None (enter a title) —</option>
+          @for (c of courseOptions(); track c.id) {
+            <option [value]="c.id">{{ c.courseCode }} · {{ c.title }}</option>
+          }
+        </select>
+      </div>
+      @if (!form().courseId) {
+        <div class="field">
+          <label class="field__label" for="nr-title">Title</label>
+          <input
+            id="nr-title"
+            class="input"
+            maxlength="250"
+            [value]="form().title"
+            (input)="patchForm('title', $event)"
+          />
+        </div>
+      }
+      <div class="form-row">
+        <div class="field">
+          <label class="field__label" for="nr-cost">Cost (EUR)</label>
+          <input
+            id="nr-cost"
+            class="input"
+            type="number"
+            min="0"
+            step="0.01"
+            [value]="form().costEur"
+            (input)="patchForm('costEur', $event)"
+          />
+        </div>
+        <div class="field">
+          <label class="field__label" for="nr-duration">Duration (hours)</label>
+          <input
+            id="nr-duration"
+            class="input"
+            type="number"
+            min="0"
+            step="0.5"
+            [value]="form().durationHours"
+            (input)="patchForm('durationHours', $event)"
+          />
+        </div>
+      </div>
+      <div class="field">
+        <label class="field__label" for="nr-cc">Cost centre (optional)</label>
+        <input
+          id="nr-cc"
+          class="input"
+          maxlength="64"
+          [value]="form().costCentre"
+          (input)="patchForm('costCentre', $event)"
+        />
+      </div>
+      <div class="field">
+        <label class="field__label" for="nr-just">Justification</label>
+        <textarea
+          id="nr-just"
+          class="textarea"
+          rows="3"
+          maxlength="4000"
+          [value]="form().justification"
+          (input)="patchForm('justification', $event)"
+        ></textarea>
+      </div>
+    </form>
+    <button modal-footer appButton variant="secondary" type="button" (click)="newOpen.set(false)">
+      Cancel
+    </button>
+    <button
+      modal-footer
+      appButton
+      variant="primary"
+      type="button"
+      [loading]="submitting()"
+      [disabled]="!formValid()"
+      (click)="submit()"
+    >
+      Submit request
+    </button>
+  </app-modal>
+
+  <!-- Approver change -->
+  <app-modal
+    size="sm"
+    [open]="candidateRole() !== null"
+    [title]="'Configure ' + (candidateRole() ?? '') + ' approver'"
+    description="Only users holding this role can be configured."
+    (closed)="candidateRole.set(null)"
+  >
+    <div class="field">
+      <label class="field__label" for="approver-user">Approver</label>
+      <select
+        id="approver-user"
+        class="select"
+        [value]="approverEmail()"
+        (change)="approverEmail.set(inputValue($event))"
+      >
+        <option value="">Select a user</option>
+        @for (c of candidateRows(); track c.userId) {
+          <option [value]="c.email">{{ c.fullName ?? c.email }} ({{ c.email }})</option>
+        }
+      </select>
+    </div>
+    <button
+      modal-footer
+      appButton
+      variant="secondary"
+      type="button"
+      (click)="candidateRole.set(null)"
+    >
+      Cancel
+    </button>
+    <button
+      modal-footer
+      appButton
+      variant="primary"
+      type="button"
+      [loading]="savingApprover()"
+      [disabled]="!approverEmail()"
+      (click)="saveApprover()"
+    >
+      Save
+    </button>
+  </app-modal>
+</div>

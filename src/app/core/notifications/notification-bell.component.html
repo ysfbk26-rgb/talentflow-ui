@@ -1,0 +1,58 @@
+<button
+  appButton
+  variant="ghost"
+  size="sm"
+  iconOnly
+  type="button"
+  class="bell"
+  [attr.aria-label]="unread() ? unread() + ' unread notifications' : 'Notifications'"
+  [attr.aria-expanded]="open()"
+  aria-haspopup="true"
+  (click)="toggle()"
+>
+  <app-icon name="bell" />
+  @if (unread() > 0) {
+    <span class="bell__count" aria-hidden="true">{{ unread() > 99 ? '99+' : unread() }}</span>
+  }
+</button>
+@if (open()) {
+  <div class="popover" role="dialog" aria-label="Notifications">
+    <header class="popover__header">
+      <span class="popover__title">Notifications</span>
+      <button
+        appButton
+        variant="ghost"
+        size="sm"
+        type="button"
+        [disabled]="unread() === 0"
+        (click)="markAll()"
+      >
+        Mark all read
+      </button>
+    </header>
+    @if (list.isLoading() && items().length === 0) {
+      <div class="skeleton popover__skeleton"></div>
+    } @else if (items().length === 0) {
+      <p class="popover__empty">You're all caught up.</p>
+    } @else {
+      <ul class="popover__list">
+        @for (n of items(); track n.id) {
+          <li class="item" [class.item--unread]="!n.readAt">
+            <button type="button" class="item__main" (click)="follow(n)">
+              <span class="item__title">{{ n.title }}</span>
+              @if (n.body) {
+                <span class="item__body">{{ n.body }}</span>
+              }
+              <span class="item__time">{{ n.createdAt | date: 'short' }}</span>
+            </button>
+            @if (!n.readAt) {
+              <button appButton variant="ghost" size="sm" type="button" (click)="markRead(n)">
+                Mark read
+              </button>
+            }
+          </li>
+        }
+      </ul>
+    }
+  </div>
+}

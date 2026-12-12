@@ -1,0 +1,153 @@
+<div class="page">
+  <header class="page-header">
+    <div>
+      <h2 class="page-header__title">Employees</h2>
+      <p class="page-header__subtitle">
+        The directory is scoped by your session role. Training and Finance see everyone, and
+        Managers see their team.
+      </p>
+    </div>
+  </header>
+
+  <app-data-table
+    mode="server"
+    caption="Employees"
+    searchPlaceholder="Search name, email, KLX code or job title"
+    emptyTitle="No employees found"
+    emptyMessage="Import the HR register (Training role) to populate the directory."
+    [rows]="rows()"
+    [columns]="columns"
+    [loading]="employees.isLoading()"
+    [totalItems]="total()"
+    [pageIndex]="query().page ?? 0"
+    [pageSize]="query().size ?? 20"
+    [pageSizeOptions]="[10, 20, 50, 100]"
+    [rowClickable]="true"
+    (rowClick)="selected.set($event)"
+    (queryChange)="onQueryChange($event)"
+  >
+    <div table-actions class="filters">
+      <label class="sr-only" for="employee-status">Status</label>
+      <select id="employee-status" class="select select--sm" (change)="onStatusChange($event)">
+        <option value="">All statuses</option>
+        <option value="ACTIVE">Active</option>
+        <option value="INACTIVE">Inactive</option>
+      </select>
+      <label class="sr-only" for="employee-unit">Business unit</label>
+      <select id="employee-unit" class="select select--sm" (change)="onUnitChange($event)">
+        <option value="">All business units</option>
+        @for (unit of unitOptions(); track unit.id) {
+          <option [value]="unit.id">{{ unit.name }}</option>
+        }
+      </select>
+    </div>
+
+    <ng-template appCell="fullName" [appCellOf]="rows()" let-employee>
+      <div class="person">
+        <span class="avatar">{{ initials(employee.fullName) }}</span>
+        <div>
+          <span class="cell-primary">{{ employee.fullName }}</span>
+          <span class="cell-secondary">{{ employee.email ?? '-' }}</span>
+        </div>
+      </div>
+    </ng-template>
+    <ng-template appCell="employeeType" [appCellOf]="rows()" let-employee>
+      <app-badge [tone]="employee.employeeType === 'EXTERNAL' ? 'warning' : 'info'">{{
+        employee.employeeType ?? '-'
+      }}</app-badge>
+    </ng-template>
+    <ng-template appCell="active" [appCellOf]="rows()" let-employee>
+      <app-status-pill [status]="employee.active ? 'ACTIVE' : 'INACTIVE'" />
+    </ng-template>
+    <ng-template appCell="actions" [appCellOf]="rows()" let-employee>
+      @if (canRemind(employee)) {
+        <button
+          appButton
+          size="sm"
+          variant="ghost"
+          type="button"
+          (click)="
+            $event.stopPropagation();
+            remindTarget.set({ id: employee.id, fullName: employee.fullName })
+          "
+        >
+          Send reminder
+        </button>
+      }
+    </ng-template>
+  </app-data-table>
+
+  <app-modal
+    size="lg"
+    [open]="selected() !== null"
+    [title]="selected()?.fullName ?? 'Employee'"
+    description="GET /api/v1/employees/{id}"
+    (closed)="selected.set(null)"
+  >
+    @if (detail.isLoading()) {
+      <div class="stack">
+        <span class="skeleton"></span><span class="skeleton"></span><span class="skeleton"></span>
+      </div>
+    } @else if (detail.hasValue() && detail.value(); as e) {
+      <dl class="detail-list">
+        <div>
+          <dt>Email</dt>
+          <dd>{{ e.emailKlx ?? e.email ?? '-' }}</dd>
+        </div>
+        <div>
+          <dt>Type</dt>
+          <dd>{{ e.employeeType ?? '-' }}</dd>
+        </div>
+        <div>
+          <dt>KLX codes</dt>
+          <dd class="mono">{{ e.internalKlxCode ?? '-' }} / {{ e.externalKlxCode ?? '-' }}</dd>
+        </div>
+        <div>
+          <dt>Organization</dt>
+          <dd>{{ e.organization ?? '-' }}</dd>
+        </div>
+        <div>
+          <dt>Business unit</dt>
+          <dd>{{ e.businessUnit?.name ?? '-' }}</dd>
+        </div>
+        <div>
+          <dt>Team</dt>
+          <dd>{{ e.teamName ?? '-' }}</dd>
+        </div>
+        <div>
+          <dt>Job title</dt>
+          <dd>{{ e.jobTitle ?? '-' }}</dd>
+        </div>
+        <div>
+          <dt>HR role / seniority</dt>
+          <dd>{{ e.hrRole ?? '-' }} · {{ e.seniority ?? '-' }}</dd>
+        </div>
+        <div>
+          <dt>Manager</dt>
+          <dd>{{ e.manager?.fullName ?? e.managerEmail ?? '-' }}</dd>
+        </div>
+        <div>
+          <dt>Direct reports</dt>
+          <dd>{{ e.directReportCount }}</dd>
+        </div>
+        <div>
+          <dt>Entry date</dt>
+          <dd>{{ e.entryDate ? (e.entryDate | date: 'mediumDate') : '-' }}</dd>
+        </div>
+        <div>
+          <dt>Status</dt>
+          <dd><app-status-pill [status]="e.active ? 'ACTIVE' : 'INACTIVE'" /></dd>
+        </div>
+        <div>
+          <dt>Contract history</dt>
+          <dd>{{ e.contractHistory.length }} record(s)</dd>
+        </div>
+      </dl>
+    }
+    <button modal-footer appButton variant="secondary" type="button" (click)="selected.set(null)">
+      Close
+    </button>
+  </app-modal>
+
+  <app-remind-dialog [target]="remindTarget()" (closed)="remindTarget.set(null)" />
+</div>
