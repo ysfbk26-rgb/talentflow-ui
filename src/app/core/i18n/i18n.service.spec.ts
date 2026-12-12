@@ -173,3 +173,8 @@ describe('TranslatePipe', () => {
   });
 });
 
+// Specs share one browser storage: never leave a stored locale behind for other spec files.
+afterEach(() => {
+  localStorage.removeItem('talentflow.locale');
+  document.documentElement.lang = '';
+});
