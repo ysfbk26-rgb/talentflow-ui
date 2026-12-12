@@ -75,6 +75,7 @@ export const ICONS = {
   'alert-circle': [CIRCLE, 'M12 8v4', 'M12 16h.01'],
   info: [CIRCLE, 'M12 16v-4', 'M12 8h.01'],
   plus: ['M12 5v14', 'M5 12h14'],
+  bell: ['M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9', 'M13.73 21a2 2 0 0 1-3.46 0'],
   'file-text': [
     'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z',
     'M14 2v6h6',

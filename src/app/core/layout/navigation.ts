@@ -71,7 +71,7 @@ export const APP_FEATURES: Readonly<Record<FeatureKey, AppFeature>> = {
     icon: 'shield-check',
     section: 'people',
     roles: APP_ROLES,
-    status: 'planned',
+    status: 'available',
   },
   certifications: {
     key: 'certifications',
@@ -80,7 +80,7 @@ export const APP_FEATURES: Readonly<Record<FeatureKey, AppFeature>> = {
     icon: 'award',
     section: 'people',
     roles: APP_ROLES,
-    status: 'planned',
+    status: 'available',
   },
   requests: {
     key: 'requests',
@@ -89,7 +89,7 @@ export const APP_FEATURES: Readonly<Record<FeatureKey, AppFeature>> = {
     icon: 'clipboard',
     section: 'workflows',
     roles: APP_ROLES,
-    status: 'planned',
+    status: 'available',
   },
   imports: {
     key: 'imports',

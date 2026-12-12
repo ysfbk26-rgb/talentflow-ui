@@ -1,0 +1,468 @@
+<div class="page">
+  <header class="page-header">
+    <div>
+      <h2 class="page-header__title">Compliance</h2>
+      <p class="page-header__subtitle">
+        PIFOR, mandatory assignment and certification obligations evaluated at reference date
+        <strong>{{ kpi()?.referenceDate ?? '-' }}</strong>. At Risk counts as compliant in rates.
+      </p>
+    </div>
+    @if (isTraining()) {
+      <div class="page-header__actions">
+        <button
+          appButton
+          variant="primary"
+          type="button"
+          [loading]="recomputing()"
+          (click)="recompute()"
+        >
+          Recompute compliance
+        </button>
+      </div>
+    }
+  </header>
+
+  <section class="grid grid--kpis kpi-strip" aria-label="Compliance summary">
+    <app-kpi-card
+      label="Compliant"
+      icon="shield-check"
+      tone="success"
+      hint="Employees"
+      [value]="kpi()?.employeesByState?.COMPLIANT"
+      [loading]="overview.isLoading()"
+    />
+    <app-kpi-card
+      label="At risk"
+      icon="shield-check"
+      tone="warning"
+      hint="Employees inside a warning window"
+      [value]="kpi()?.employeesByState?.AT_RISK"
+      [loading]="overview.isLoading()"
+    />
+    <app-kpi-card
+      label="Non-compliant"
+      icon="shield-check"
+      tone="danger"
+      hint="Employees with an overdue obligation"
+      [value]="kpi()?.employeesByState?.NON_COMPLIANT"
+      [loading]="overview.isLoading()"
+    />
+    <app-kpi-card
+      label="Unresolved"
+      icon="users"
+      tone="neutral"
+      hint="Primary BU missing or unsupported"
+      [value]="kpi()?.employeesByState?.UNRESOLVED"
+      [loading]="overview.isLoading()"
+    />
+    <app-kpi-card
+      label="Employee compliance rate"
+      icon="layers"
+      tone="primary"
+      suffix="%"
+      [hint]="
+        kpi()
+          ? kpi()!.employeeComplianceRate.numerator +
+            ' / ' +
+            kpi()!.employeeComplianceRate.denominator +
+            ' concerned employees'
+          : ''
+      "
+      [value]="formatRate(kpi()?.employeeComplianceRate)"
+      [loading]="overview.isLoading()"
+    />
+    <app-kpi-card
+      label="Obligation compliance rate"
+      icon="layers"
+      tone="primary"
+      suffix="%"
+      [hint]="
+        kpi()
+          ? kpi()!.obligationComplianceRate.numerator +
+            ' / ' +
+            kpi()!.obligationComplianceRate.denominator +
+            ' obligations'
+          : ''
+      "
+      [value]="formatRate(kpi()?.obligationComplianceRate)"
+      [loading]="overview.isLoading()"
+    />
+  </section>
+
+  <div class="tabs cluster" role="tablist" aria-label="Compliance views">
+    <button
+      appButton
+      size="sm"
+      type="button"
+      role="tab"
+      [variant]="tab() === 'obligations' ? 'primary' : 'ghost'"
+      [attr.aria-selected]="tab() === 'obligations'"
+      (click)="setTab('obligations')"
+    >
+      Obligations
+    </button>
+    <button
+      appButton
+      size="sm"
+      type="button"
+      role="tab"
+      [variant]="tab() === 'paths' ? 'primary' : 'ghost'"
+      [attr.aria-selected]="tab() === 'paths'"
+      (click)="setTab('paths')"
+    >
+      Learning paths
+    </button>
+    @if (canSeeRules()) {
+      <button
+        appButton
+        size="sm"
+        type="button"
+        role="tab"
+        [variant]="tab() === 'rules' ? 'primary' : 'ghost'"
+        [attr.aria-selected]="tab() === 'rules'"
+        (click)="setTab('rules')"
+      >
+        {{ isTraining() ? 'Parameters & rules' : 'PIFOR rules' }}
+      </button>
+    }
+  </div>
+
+  @switch (tab()) {
+    @case ('obligations') {
+      <app-data-table
+        mode="server"
+        caption="Obligations"
+        searchPlaceholder="Search employee, course, certification or PIFOR code"
+        emptyTitle="No obligations"
+        emptyMessage="No obligation matches these filters for your scope."
+        [rows]="rows()"
+        [columns]="obligationColumns"
+        [loading]="obligations.isLoading()"
+        [totalItems]="total()"
+        [pageIndex]="query().page ?? 0"
+        [pageSize]="query().size ?? 20"
+        [pageSizeOptions]="[10, 20, 50, 100]"
+        [rowClickable]="true"
+        (rowClick)="selectedObligation.set($event)"
+        (queryChange)="onQueryChange($event)"
+      >
+        <div table-actions class="filters">
+          <label class="sr-only" for="obligation-state">Compliance state</label>
+          <select
+            id="obligation-state"
+            class="select select--sm"
+            (change)="onFilter('complianceState', $event)"
+          >
+            <option value="">All states</option>
+            @for (state of states; track state) {
+              <option [value]="state">{{ state }}</option>
+            }
+          </select>
+          <label class="sr-only" for="obligation-source">Source</label>
+          <select
+            id="obligation-source"
+            class="select select--sm"
+            (change)="onFilter('source', $event)"
+          >
+            <option value="">All sources</option>
+            @for (source of sources; track source) {
+              <option [value]="source">{{ sourceLabels[source] }}</option>
+            }
+          </select>
+          @if (isOrgWide()) {
+            <label class="sr-only" for="obligation-unit">Business unit</label>
+            <select
+              id="obligation-unit"
+              class="select select--sm"
+              (change)="onFilter('businessUnitId', $event)"
+            >
+              <option value="">All business units</option>
+              @for (unit of unitOptions(); track unit.id) {
+                <option [value]="unit.id">{{ unit.name }}</option>
+              }
+            </select>
+          }
+        </div>
+        <ng-template appCell="employee" [appCellOf]="rows()" let-o>
+          <span class="cell-primary">{{ o.employee.fullName }}</span>
+          <span class="cell-secondary">{{ o.employee.businessUnitName ?? 'Unknown BU' }}</span>
+        </ng-template>
+        <ng-template appCell="subject" [appCellOf]="rows()" let-o>
+          <span class="cell-primary">{{ o.course?.title ?? o.certification?.name ?? '-' }}</span>
+          <span class="cell-secondary">
+            {{ o.course?.courseCode ?? o.certification?.certificationCode }}
+            @if (o.piforCode) {
+              · {{ o.piforCode }}
+            }
+          </span>
+        </ng-template>
+        <ng-template appCell="sources" [appCellOf]="rows()" let-o>
+          <div class="cluster">
+            @for (source of o.sources; track source) {
+              <app-badge
+                [tone]="
+                  source === 'PIFOR' ? 'primary' : source === 'CERTIFICATION' ? 'info' : 'warning'
+                "
+                >{{ sourceLabels[source] }}</app-badge
+              >
+            }
+          </div>
+        </ng-template>
+        <ng-template appCell="targetDate" [appCellOf]="rows()" let-o>
+          {{ o.targetDate ? (o.targetDate | date: 'mediumDate') : '-' }}
+        </ng-template>
+        <ng-template appCell="trainingStatus" [appCellOf]="rows()" let-o>
+          @if (o.trainingStatus) {
+            <app-status-pill [status]="o.trainingStatus" />
+          } @else {
+            <span class="cell-secondary">Certification</span>
+          }
+        </ng-template>
+        <ng-template appCell="complianceStatus" [appCellOf]="rows()" let-o>
+          <app-status-pill [status]="o.complianceStatus" />
+        </ng-template>
+      </app-data-table>
+    }
+    @case ('paths') {
+      <app-data-table
+        caption="Learning path progress"
+        searchPlaceholder="Search employee or path"
+        emptyTitle="No learning path assignments"
+        emptyMessage="No learning path is assigned within your scope."
+        [rows]="pathRows()"
+        [columns]="pathColumns"
+        [loading]="paths.isLoading()"
+        [rowClickable]="true"
+        (rowClick)="selectedPath.set($event)"
+      >
+        <ng-template appCell="employee" [appCellOf]="pathRows()" let-p>
+          <span class="cell-primary">{{ p.employee.fullName }}</span>
+          <span class="cell-secondary">{{ p.employee.email ?? '-' }}</span>
+        </ng-template>
+        <ng-template appCell="pathName" [appCellOf]="pathRows()" let-p>
+          <span class="cell-primary">{{ p.pathName }}</span>
+          <span class="cell-secondary">{{ p.pathCode }} · {{ p.assignmentCode }}</span>
+        </ng-template>
+        <ng-template appCell="mandatory" [appCellOf]="pathRows()" let-p>
+          {{ p.mandatoryCompleted }} / {{ p.mandatoryTotal }}
+        </ng-template>
+        <ng-template appCell="progressPercent" [appCellOf]="pathRows()" let-p>
+          <div class="progress" [attr.aria-label]="formatRate(p.progressPercent) + ' percent'">
+            <span class="progress__bar" [style.width.%]="p.progressPercent ?? 0"></span>
+          </div>
+          <span class="cell-secondary">{{
+            p.progressPercent === null ? 'N/A' : formatRate(p.progressPercent) + '%'
+          }}</span>
+        </ng-template>
+        <ng-template appCell="targetDate" [appCellOf]="pathRows()" let-p>
+          {{ p.targetDate ? (p.targetDate | date: 'mediumDate') : '-' }}
+          @if (p.overdue) {
+            <app-badge tone="danger">Overdue</app-badge>
+          }
+        </ng-template>
+        <ng-template appCell="status" [appCellOf]="pathRows()" let-p>
+          <app-status-pill [status]="p.status" />
+        </ng-template>
+      </app-data-table>
+    }
+    @case ('rules') {
+      <div class="stack">
+        @if (isTraining()) {
+          <app-card
+            title="Business parameters"
+            subtitle="Edits are audited and recalculate compliance"
+          >
+            @if (parameters.isLoading()) {
+              <span class="skeleton"></span>
+            }
+            <div class="param-list">
+              @for (param of parameterRows(); track param.key) {
+                <div class="param">
+                  <div class="param__meta">
+                    <span class="cell-primary mono">{{ param.key }}</span>
+                    <span class="cell-secondary">{{ param.description }}</span>
+                    <span class="cell-secondary">
+                      Default {{ param.defaultValue }}
+                      @if (param.modified) {
+                        <app-badge tone="warning">Modified</app-badge>
+                      }
+                    </span>
+                  </div>
+                  <div class="param__edit cluster">
+                    <label class="sr-only" [for]="'param-' + param.key">{{ param.key }}</label>
+                    <input
+                      class="input input--sm"
+                      [id]="'param-' + param.key"
+                      [type]="inputType(param)"
+                      [value]="draftValue(param)"
+                      [disabled]="!param.editable"
+                      [attr.min]="param.minValue"
+                      [attr.max]="param.maxValue"
+                      (input)="onDraft(param, $event)"
+                    />
+                    <button
+                      appButton
+                      size="sm"
+                      variant="primary"
+                      type="button"
+                      [disabled]="!param.editable || draftValue(param) === param.value"
+                      [loading]="savingKey() === param.key"
+                      (click)="save(param)"
+                    >
+                      Save
+                    </button>
+                    <button
+                      appButton
+                      size="sm"
+                      variant="secondary"
+                      type="button"
+                      [disabled]="!param.editable || !param.modified"
+                      (click)="reset(param)"
+                    >
+                      Reset
+                    </button>
+                  </div>
+                </div>
+              }
+            </div>
+          </app-card>
+        }
+        <app-card
+          title="PIFOR applicability rules"
+          subtitle="Ascending priority, first match wins"
+          [padded]="false"
+        >
+          <app-data-table
+            caption="PIFOR rules"
+            emptyTitle="No PIFOR rules"
+            [bordered]="false"
+            [paginated]="false"
+            [rows]="ruleRows()"
+            [columns]="ruleColumns"
+            [loading]="rules.isLoading()"
+          >
+            <ng-template appCell="category" [appCellOf]="ruleRows()" let-r>
+              <app-badge [tone]="r.category === 'KLx_Int' ? 'info' : 'warning'">{{
+                r.category
+              }}</app-badge>
+            </ng-template>
+            <ng-template appCell="roleRegex" [appCellOf]="ruleRows()" let-r>
+              <code class="mono">{{ r.roleRegex }}</code>
+            </ng-template>
+            <ng-template appCell="codes" [appCellOf]="ruleRows()" let-r>
+              <div class="cluster">
+                @for (code of r.codes; track code.code) {
+                  <app-badge tone="neutral" [attr.title]="code.courseTitle">{{
+                    code.code
+                  }}</app-badge>
+                }
+              </div>
+            </ng-template>
+          </app-data-table>
+        </app-card>
+      </div>
+    }
+  }
+
+  <app-modal
+    size="lg"
+    [open]="selectedPath() !== null"
+    [title]="selectedPath()?.pathName ?? 'Learning path'"
+    [description]="selectedPath() ? selectedPath()!.employee.fullName : ''"
+    (closed)="selectedPath.set(null)"
+  >
+    @if (selectedPath(); as p) {
+      @if (p.diagnostic) {
+        <p class="cell-secondary">Diagnostic: {{ p.diagnostic }}</p>
+      }
+      <ul class="module-list">
+        @for (m of p.modules; track m.moduleCode) {
+          <li class="module">
+            <div>
+              <span class="cell-primary">{{ m.sequenceNo }}. {{ m.course.title }}</span>
+              <span class="cell-secondary"
+                >{{ m.moduleCode }} · {{ m.course.provider }} ·
+                {{ m.mandatory ? 'Mandatory' : 'Optional' }}</span
+              >
+            </div>
+            <app-status-pill
+              [status]="
+                m.completed
+                  ? 'COMPLETED'
+                  : (m.progressPercent ?? 0) > 0
+                    ? 'IN_PROGRESS'
+                    : 'NOT_STARTED'
+              "
+            />
+          </li>
+        }
+      </ul>
+    }
+    <button
+      modal-footer
+      appButton
+      variant="secondary"
+      type="button"
+      (click)="selectedPath.set(null)"
+    >
+      Close
+    </button>
+  </app-modal>
+
+  <app-modal
+    [open]="selectedObligation() !== null"
+    [title]="
+      selectedObligation()?.course?.title ??
+      selectedObligation()?.certification?.name ??
+      'Obligation'
+    "
+    [description]="selectedObligation() ? selectedObligation()!.employee.fullName : ''"
+    (closed)="selectedObligation.set(null)"
+  >
+    @if (selectedObligation(); as o) {
+      <dl class="detail-list">
+        <div>
+          <dt>Compliance</dt>
+          <dd><app-status-pill [status]="o.complianceStatus" /></dd>
+        </div>
+        <div>
+          <dt>Training status</dt>
+          <dd>{{ o.trainingStatus ?? '-' }}</dd>
+        </div>
+        <div>
+          <dt>Target date</dt>
+          <dd>{{ o.targetDate ?? '-' }}</dd>
+        </div>
+        <div>
+          <dt>Warning window</dt>
+          <dd>{{ o.warningWindowDays ?? '-' }} days</dd>
+        </div>
+        <div>
+          <dt>Progress</dt>
+          <dd>{{ o.progressPercent === null ? '-' : formatRate(o.progressPercent) + '%' }}</dd>
+        </div>
+        <div>
+          <dt>Completion date</dt>
+          <dd>{{ o.completionDate ?? '-' }}{{ o.completedLate ? ' (late)' : '' }}</dd>
+        </div>
+        <div>
+          <dt>PIFOR</dt>
+          <dd>{{ o.piforCode ?? '-' }} {{ o.targetGroup ? '· ' + o.targetGroup : '' }}</dd>
+        </div>
+        <div>
+          <dt>Reference date</dt>
+          <dd>{{ o.referenceDate }}</dd>
+        </div>
+      </dl>
+    }
+    <button
+      modal-footer
+      appButton
+      variant="secondary"
+      type="button"
+      (click)="selectedObligation.set(null)"
+    >
+      Close
+    </button>
+  </app-modal>
+</div>

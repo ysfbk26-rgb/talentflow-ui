@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { map } from 'rxjs';
+import { map, of } from 'rxjs';
 import { ROLE_LABELS } from '../../../core/auth/auth.models';
 import { AuthService } from '../../../core/auth/auth.service';
 import { APP_FEATURES } from '../../../core/layout/navigation';
@@ -24,6 +24,9 @@ import {
 import { CatalogueApiService } from '../../catalogue/services/catalogue-api.service';
 import { EmployeesApiService } from '../../employees/services/employees-api.service';
 import { ImportsApiService } from '../../imports/services/imports-api.service';
+import type { BusinessUnitKpiDto, ObligationDto } from '../../compliance/models/compliance.models';
+import { ComplianceApiService } from '../../compliance/services/compliance-api.service';
+import { formatHours, formatRate } from '../../compliance/utils/kpi-format';
 
 @Component({
   selector: 'app-dashboard-page',
@@ -40,12 +43,76 @@ import { ImportsApiService } from '../../imports/services/imports-api.service';
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './dashboard-page.component.html',
+  styles: ['.dashboard-section { display: block; margin-bottom: var(--space-6); }'],
 })
 export class DashboardPageComponent {
   protected readonly auth = inject(AuthService);
   private readonly employeesApi = inject(EmployeesApiService);
   private readonly catalogueApi = inject(CatalogueApiService);
   private readonly importsApi = inject(ImportsApiService);
+  private readonly complianceApi = inject(ComplianceApiService);
+
+  protected readonly isOrgWide = computed(() => this.auth.hasRole('TRAINING', 'FINANCE'));
+  protected readonly isManager = computed(() => this.auth.hasRole('MANAGER'));
+  protected readonly isEmployee = computed(() => this.auth.hasRole('EMPLOYEE'));
+
+  /** Live role-scoped KPIs from GET /kpis/overview (single KPI source of truth). */
+  protected readonly overview = rxResource({ stream: () => this.complianceApi.kpiOverview() });
+  protected readonly kpi = computed(() =>
+    this.overview.hasValue() ? this.overview.value() : null,
+  );
+  protected readonly buReport = rxResource({
+    params: () => (this.isOrgWide() ? true : undefined),
+    stream: ({ params }) => (params ? this.complianceApi.kpiByBusinessUnit() : of(null)),
+  });
+  protected readonly buRows = computed(() =>
+    this.buReport.hasValue() && this.buReport.value() ? this.buReport.value()!.rows : [],
+  );
+  protected readonly buTotal = computed(() =>
+    this.buReport.hasValue() && this.buReport.value() ? this.buReport.value()!.total : null,
+  );
+  /** Personal (EMPLOYEE) or team (MANAGER) open obligations, most urgent first. */
+  protected readonly openObligations = rxResource({
+    params: () => (this.isOrgWide() ? undefined : { page: 0, size: 8 }),
+    stream: ({ params }) => (params ? this.complianceApi.obligations(params) : of(null)),
+  });
+  protected readonly obligationRows = computed(() =>
+    this.openObligations.hasValue() && this.openObligations.value()
+      ? this.openObligations.value()!.content
+      : [],
+  );
+  protected readonly formatRate = formatRate;
+  protected readonly formatHours = formatHours;
+  protected readonly buColumns: readonly TableColumn<BusinessUnitKpiDto>[] = [
+    { key: 'businessUnitName', header: 'Business unit' },
+    { key: 'headcount', header: 'Headcount', align: 'end' },
+    {
+      key: 'rate',
+      header: 'Employee rate',
+      align: 'end',
+      value: (r) => r.employeeComplianceRate.value,
+    },
+    { key: 'nonCompliantEmployees', header: 'Non-compliant', align: 'end' },
+    { key: 'atRiskEmployees', header: 'At risk', align: 'end', hideBelow: 'md' },
+    {
+      key: 'obligationRate',
+      header: 'Obligation rate',
+      align: 'end',
+      hideBelow: 'md',
+      value: (r) => r.obligationComplianceRate.value,
+    },
+    { key: 'observedHours', header: 'Observed hours', align: 'end', hideBelow: 'lg' },
+  ];
+  protected readonly obligationColumns: readonly TableColumn<ObligationDto>[] = [
+    { key: 'employee', header: 'Employee', value: (o) => o.employee.fullName },
+    {
+      key: 'subject',
+      header: 'Obligation',
+      value: (o) => o.course?.title ?? o.certification?.name,
+    },
+    { key: 'targetDate', header: 'Target date', hideBelow: 'sm' },
+    { key: 'complianceStatus', header: 'Compliance' },
+  ];
 
   protected readonly canSeeDirectory = computed(() =>
     this.auth.hasRole(...APP_FEATURES.employees.roles),

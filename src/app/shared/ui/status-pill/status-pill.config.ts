@@ -20,6 +20,10 @@ export const STATUS_PRESETS: Readonly<Record<string, StatusPreset>> = {
   UNRESOLVED: { tone: 'unresolved', label: 'Unresolved' },
   NOT_APPLICABLE: { tone: 'neutral', label: 'Not applicable' },
   EXEMPT: { tone: 'neutral', label: 'Exempt' },
+  // Training status (obligations, learning path modules)
+  IN_PROGRESS: { tone: 'info', label: 'In progress' },
+  NOT_STARTED: { tone: 'neutral', label: 'Not started' },
+  NOT_COMPLETED: { tone: 'non-compliant', label: 'Not completed' },
   // Request workflow (Manager -> Training -> Finance)
   DRAFT: { tone: 'neutral', label: 'Draft' },
   SUBMITTED: { tone: 'info', label: 'Submitted' },
@@ -44,6 +48,8 @@ export const STATUS_PRESETS: Readonly<Record<string, StatusPreset>> = {
   // Certifications
   VALID: { tone: 'compliant', label: 'Valid' },
   EXPIRING_SOON: { tone: 'at-risk', label: 'Expiring soon' },
+  EXPIRING: { tone: 'at-risk', label: 'Expiring' },
+  VALIDATED: { tone: 'compliant', label: 'Validated' },
   EXPIRED: { tone: 'non-compliant', label: 'Expired' },
   // Employees / catalogue
   ACTIVE: { tone: 'compliant', label: 'Active' },

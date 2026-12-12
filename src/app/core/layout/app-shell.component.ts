@@ -1,3 +1,4 @@
+import { AppNotificationBellComponent } from '../notifications/notification-bell.component';
 import { isPlatformBrowser } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -32,6 +33,7 @@ const MOBILE_QUERY = '(max-width: 959.98px)';
     AppIconComponent,
     AppBadgeComponent,
     AppButtonComponent,
+    AppNotificationBellComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './app-shell.component.html',
