@@ -3,8 +3,8 @@
     <div>
       <h2 class="page-header__title">AI assistant</h2>
       <p class="page-header__subtitle">
-        Grounded answers from your role's authorized data only — every fact is cited, and
-        out-of-scope or unavailable information is refused.
+        Answers written by Claude from your role's authorized data only. Every source is cited and
+        checked, and out-of-scope or unavailable information is refused.
       </p>
     </div>
   </header>
@@ -40,7 +40,7 @@
                     (click)="toggleCitation(c)"
                     [attr.aria-pressed]="selectedCitation() === c"
                   >
-                    <app-badge tone="info">{{ c.type }} · {{ c.label ?? c.id }}</app-badge>
+                    <app-badge tone="info">{{ chipLabel(c) }}</app-badge>
                   </button>
                 }
               </div>
@@ -57,6 +57,7 @@
                 }
               }
             }
+            <app-how-i-know [answer]="m" />
             <span class="bubble__meta">
               {{ m.scope }} scope · reference {{ m.referenceDate }}
               @if (m.missingDataNoted) {
@@ -89,11 +90,17 @@
           class="textarea"
           rows="2"
           maxlength="2000"
-          placeholder="Ask a question about compliance, deadlines, requests…"
+          placeholder="Ask a question about compliance, deadlines, requests… or hold the mic and talk"
           [value]="draft()"
           (input)="onInput($event)"
           (keydown)="onKey($event)"
         ></textarea>
+        <app-voice-mic
+          [answer]="lastAnswer()"
+          [busy]="asking()"
+          (transcript)="draft.set($event)"
+          (utterance)="ask($event)"
+        />
         <button
           appButton
           variant="primary"

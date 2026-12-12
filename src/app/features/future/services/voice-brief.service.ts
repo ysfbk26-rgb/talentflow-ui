@@ -87,7 +87,9 @@ export class VoiceBriefService {
   listen(): Promise<string | null> {
     if (!this.canListen) return Promise.resolve(null);
     const Ctor = ((window as unknown as Record<string, unknown>)['SpeechRecognition'] ??
-      (window as unknown as Record<string, unknown>)['webkitSpeechRecognition']) as new () => Recognition;
+      (window as unknown as Record<string, unknown>)[
+        'webkitSpeechRecognition'
+      ]) as new () => Recognition;
     return new Promise((resolve) => {
       const rec = new Ctor();
       this.recognition = rec;
@@ -131,12 +133,23 @@ export class VoiceBriefService {
   }
 
   private pickVoice(): SpeechSynthesisVoice | null {
-    const voices = window.speechSynthesis.getVoices();
-    const prefer = ['Google UK English Female', 'Microsoft Libby', 'Microsoft Sonia', 'Samantha', 'Google US English'];
-    for (const name of prefer) {
-      const v = voices.find((x) => x.name.includes(name));
-      if (v) return v;
-    }
-    return voices.find((v) => v.lang.startsWith('en')) ?? null;
+    return pickEnglishVoice();
   }
+}
+
+/** The nicest installed English voice, shared by the brief and the assistant's read-aloud. */
+export function pickEnglishVoice(): SpeechSynthesisVoice | null {
+  const voices = window.speechSynthesis.getVoices();
+  const prefer = [
+    'Google UK English Female',
+    'Microsoft Libby',
+    'Microsoft Sonia',
+    'Samantha',
+    'Google US English',
+  ];
+  for (const name of prefer) {
+    const v = voices.find((x) => x.name.includes(name));
+    if (v) return v;
+  }
+  return voices.find((v) => v.lang.startsWith('en')) ?? null;
 }

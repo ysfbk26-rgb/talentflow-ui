@@ -7,4 +7,5 @@ export const STORAGE_KEYS = {
   session: 'tf.session',
   sidebarCollapsed: 'tf.sidebar-collapsed',
   timeMode: 'tf.time-mode',
+  voiceConversation: 'tf.voice-conversation',
 } as const;

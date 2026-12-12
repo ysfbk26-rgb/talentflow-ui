@@ -9,13 +9,23 @@ import {
   AppIconComponent,
   ToastService,
 } from '../../../shared/ui';
+import { HowIKnowComponent } from '../components/how-i-know.component';
+import { VoiceMicComponent } from '../components/voice-mic.component';
 import type { AiAnswerDto, AiCitation } from '../models/ai.models';
 import { AiApiService } from '../services/ai-api.service';
 import { SUGGESTED_PROMPTS } from './suggested-prompts';
 
 @Component({
   selector: 'app-ai-assistant-page',
-  imports: [DatePipe, AppBadgeComponent, AppButtonComponent, AppCardComponent, AppIconComponent],
+  imports: [
+    DatePipe,
+    AppBadgeComponent,
+    AppButtonComponent,
+    AppCardComponent,
+    AppIconComponent,
+    HowIKnowComponent,
+    VoiceMicComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './ai-assistant-page.component.html',
   styleUrl: './ai-assistant-page.component.scss',
@@ -29,6 +39,7 @@ export class AiAssistantPageComponent {
   protected readonly draft = signal('');
   protected readonly asking = signal(false);
   protected readonly messages = signal<readonly AiAnswerDto[]>([]);
+  protected readonly lastAnswer = computed(() => this.messages().at(-1) ?? null);
   protected readonly selectedCitation = signal<AiCitation | null>(null);
   protected readonly prompts = computed(() => {
     const role = this.auth.activeRole();
@@ -77,6 +88,12 @@ export class AiAssistantPageComponent {
 
   protected toggleCitation(c: AiCitation): void {
     this.selectedCitation.update((cur) => (cur === c ? null : c));
+  }
+
+  /** Source chip text: summaries read as "Summary · My compliance", records as "Obligation · GDPR basics". */
+  protected chipLabel(c: AiCitation): string {
+    const type = c.type.charAt(0) + c.type.slice(1).toLowerCase().replaceAll('_', ' ');
+    return type + ' · ' + (c.label ?? c.id ?? '');
   }
 
   protected reasonLabel(reason: string | null): string {

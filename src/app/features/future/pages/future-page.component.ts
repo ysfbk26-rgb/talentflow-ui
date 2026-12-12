@@ -14,13 +14,20 @@ import { ROLE_LABELS } from '../../../core/auth/auth.models';
 import { AuthService } from '../../../core/auth/auth.service';
 import { FutureModeService } from '../../../core/future/future-mode.service';
 import { AppIconComponent, ToastService } from '../../../shared/ui';
+import { HowIKnowComponent } from '../../ai-assistant/components/how-i-know.component';
+import { VoiceMicComponent } from '../../ai-assistant/components/voice-mic.component';
 import type { AiAnswerDto } from '../../ai-assistant/models/ai.models';
 import { SUGGESTED_PROMPTS } from '../../ai-assistant/pages/suggested-prompts';
 import { AiApiService } from '../../ai-assistant/services/ai-api.service';
 import { AppBriefPlayerComponent } from '../components/brief-player.component';
 import { AppFutureNavComponent } from '../components/future-nav.component';
 import { AppTimeSliderComponent } from '../components/time-slider.component';
-import type { EmployeeRiskDto, ForesightDto, RiskLevel, TimelineDto } from '../models/future.models';
+import type {
+  EmployeeRiskDto,
+  ForesightDto,
+  RiskLevel,
+  TimelineDto,
+} from '../models/future.models';
 import { ForesightApiService } from '../services/foresight-api.service';
 import { VoiceBriefService } from '../services/voice-brief.service';
 
@@ -41,7 +48,16 @@ const PAGE = 12;
  */
 @Component({
   selector: 'app-future-page',
-  imports: [DatePipe, DecimalPipe, AppIconComponent, AppTimeSliderComponent, AppBriefPlayerComponent, AppFutureNavComponent],
+  imports: [
+    DatePipe,
+    DecimalPipe,
+    AppIconComponent,
+    AppTimeSliderComponent,
+    AppBriefPlayerComponent,
+    AppFutureNavComponent,
+    HowIKnowComponent,
+    VoiceMicComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './future-page.component.html',
   styleUrl: './future-page.component.scss',
@@ -84,7 +100,13 @@ export class FuturePageComponent {
   });
   protected readonly greeting = computed(() => {
     const h = new Date().getHours();
-    return h < 5 ? 'Still up' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+    return h < 5
+      ? 'Still up'
+      : h < 12
+        ? 'Good morning'
+        : h < 18
+          ? 'Good afternoon'
+          : 'Good evening';
   });
   protected readonly prompts = computed(() => {
     const role = this.auth.activeRole();
@@ -136,7 +158,9 @@ export class FuturePageComponent {
         this.failed.set(true);
       },
     });
-    this.api.timeline().subscribe({ next: (t) => this.timeline.set(t), error: () => this.timeline.set(null) });
+    this.api
+      .timeline()
+      .subscribe({ next: (t) => this.timeline.set(t), error: () => this.timeline.set(null) });
   }
 
   /** Plays the ~30 second spoken brief for the session's role. */

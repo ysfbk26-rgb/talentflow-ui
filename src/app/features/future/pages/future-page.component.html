@@ -19,7 +19,12 @@
         <span class="chip">{{ roleLabel() }}</span>
       }
       <span class="bar__user">{{ auth.displayName() }}</span>
-      <button type="button" class="btn btn--ghost" (click)="back()" title="Back to the present (Alt+Shift+F)">
+      <button
+        type="button"
+        class="btn btn--ghost"
+        (click)="back()"
+        title="Back to the present (Alt+Shift+F)"
+      >
         <app-icon name="arrow-left" [size]="16" />
         <span>Back to the present</span>
       </button>
@@ -31,8 +36,22 @@
       {{ greeting() }}, {{ firstName() }}.
       @if (data(); as d) {
         <span class="hello__asof">Reading data as of {{ d.referenceDate | date: 'd MMMM y' }}</span>
-        <button type="button" class="brief-btn" (click)="playBrief()" [class.brief-btn--live]="voice.phase() === 'speaking'">
-          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" /><path d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" /></svg>
+        <button
+          type="button"
+          class="brief-btn"
+          (click)="playBrief()"
+          [class.brief-btn--live]="voice.phase() === 'speaking'"
+        >
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+            <path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" />
+            <path
+              d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"
+              stroke="currentColor"
+              stroke-width="1.8"
+              fill="none"
+              stroke-linecap="round"
+            />
+          </svg>
           <span>{{ voice.phase() === 'speaking' ? 'Playing your brief…' : 'Play my brief' }}</span>
           <small>30 s</small>
         </button>
@@ -40,7 +59,11 @@
     </p>
 
     <!-- Next best action -->
-    <section class="nba" [attr.data-tone]="data()?.nextAction?.tone ?? 'neutral'" aria-live="polite">
+    <section
+      class="nba"
+      [attr.data-tone]="data()?.nextAction?.tone ?? 'neutral'"
+      aria-live="polite"
+    >
       <p class="eyebrow"><span class="pulse" aria-hidden="true"></span>Next best action</p>
       @if (loading()) {
         <div class="skeleton skeleton--title"></div>
@@ -60,7 +83,12 @@
             @if (actResult(); as done) {
               <span class="done"><app-icon name="check-circle" [size]="18" />{{ done }}</span>
             } @else {
-              <button type="button" class="btn btn--primary btn--lg" [disabled]="acting()" (click)="doIt()">
+              <button
+                type="button"
+                class="btn btn--primary btn--lg"
+                [disabled]="acting()"
+                (click)="doIt()"
+              >
                 <app-icon name="sparkles" [size]="18" />
                 <span>{{ acting() ? 'Working on it…' : 'Do it' }}</span>
                 <span class="btn__sub">{{ d.nextAction.actionLabel }}</span>
@@ -88,10 +116,22 @@
           autocomplete="off"
           [value]="question()"
           (input)="onQuestion($event)"
-          placeholder="Ask anything about learning, deadlines or your people…"
+          placeholder="Ask or talk: learning, deadlines, your people…"
           aria-label="Ask anything"
         />
-        <button type="submit" class="ask__go" [disabled]="asking() || !question().trim()" aria-label="Ask">
+        <app-voice-mic
+          class="ask__mic"
+          [answer]="answer()"
+          [busy]="asking()"
+          (transcript)="question.set($event)"
+          (utterance)="ask($event)"
+        />
+        <button
+          type="submit"
+          class="ask__go"
+          [disabled]="asking() || !question().trim()"
+          aria-label="Ask"
+        >
           @if (asking()) {
             <span class="spinner" aria-hidden="true"></span>
           } @else {
@@ -104,26 +144,39 @@
           @for (p of prompts(); track p) {
             <button type="button" class="chip chip--btn" (click)="ask(p)">{{ p }}</button>
           }
-          <button type="button" class="chip chip--btn chip--warm" (click)="back()">Back to the present</button>
+          <button type="button" class="chip chip--btn chip--warm" (click)="back()">
+            Back to the present
+          </button>
         </div>
       } @else {
         @let a = answer()!;
         <article class="answer" [class.answer--refused]="a.refused">
           <header class="answer__head">
             <span class="answer__q">{{ a.question }}</span>
-            <button type="button" class="answer__close" (click)="clearAnswer()" aria-label="Clear answer">
+            <button
+              type="button"
+              class="answer__close"
+              (click)="clearAnswer()"
+              aria-label="Clear answer"
+            >
               <app-icon name="x" [size]="16" />
             </button>
           </header>
           <p class="answer__text">{{ a.answer }}</p>
           @if (a.citations.length) {
             <div class="answer__cites">
-              <span class="answer__label">Grounded in</span>
+              <span class="answer__label">Sources</span>
               @for (c of a.citations.slice(0, 8); track $index) {
-                <span class="cite">{{ c.label ?? c.type }}@if (c.value) {<em>{{ c.value }}</em>}</span>
+                <span class="cite"
+                  >{{ c.label ?? c.type }}
+                  @if (c.value) {
+                    <em>{{ c.value }}</em>
+                  }
+                </span>
               }
             </div>
           }
+          <app-how-i-know class="answer__hik" [answer]="a" />
         </article>
       }
     </section>
@@ -144,13 +197,19 @@
             />
           </svg>
           <div class="ring__label">
-            <strong>{{ d.pulse.complianceRate == null ? 'N/A' : (d.pulse.complianceRate | number: '1.0-0') + '%' }}</strong>
+            <strong>{{
+              d.pulse.complianceRate == null
+                ? 'N/A'
+                : (d.pulse.complianceRate | number: '1.0-0') + '%'
+            }}</strong>
             <small>{{ isSelf() ? 'your compliance' : 'compliant' }}</small>
           </div>
         </div>
         <div class="tile">
           <small>{{ isSelf() ? 'Open obligations' : 'Active people' }}</small>
-          <strong>{{ isSelf() ? (d.risks[0]?.openObligations ?? 0) : (d.pulse.activeHeadcount | number) }}</strong>
+          <strong>{{
+            isSelf() ? (d.risks[0]?.openObligations ?? 0) : (d.pulse.activeHeadcount | number)
+          }}</strong>
           <span class="tile__hint">{{ d.pulse.compliant | number }} fully compliant</span>
         </div>
         <div class="tile tile--hot">
@@ -165,14 +224,23 @@
         </div>
         <div class="tile">
           <small>Avg learning hours</small>
-          <strong>{{ d.pulse.averageHours == null ? 'N/A' : (d.pulse.averageHours | number: '1.1-1') }}</strong>
-          <span class="tile__hint">{{ d.pulse.observedHours ?? 0 | number: '1.0-0' }} h observed</span>
+          <strong>{{
+            d.pulse.averageHours == null ? 'N/A' : (d.pulse.averageHours | number: '1.1-1')
+          }}</strong>
+          <span class="tile__hint"
+            >{{ d.pulse.observedHours ?? 0 | number: '1.0-0' }} h observed</span
+          >
         </div>
       </section>
 
       <!-- Time machine -->
       @if (timeline(); as t) {
-        <app-time-slider [timeline]="t" [risks]="d.risks" [isSelf]="isSelf()" (dayChange)="skyDay.set($event)" />
+        <app-time-slider
+          [timeline]="t"
+          [risks]="d.risks"
+          [isSelf]="isSelf()"
+          (dayChange)="skyDay.set($event)"
+        />
       }
 
       <!-- Forecast -->
@@ -180,7 +248,9 @@
         <header class="forecast__head">
           <div>
             <h2>{{ isSelf() ? 'Your forecast' : 'Who is likely to miss a deadline' }}</h2>
-            <p>Predicted from each deadline, the work still to do and the last learning activity.</p>
+            <p>
+              Predicted from each deadline, the work still to do and the last learning activity.
+            </p>
           </div>
           @if (filters().length > 1) {
             <div class="seg" role="tablist" aria-label="Filter the forecast">
@@ -212,7 +282,14 @@
                 <div class="score" [attr.aria-label]="'Risk score ' + r.score + ' out of 100'">
                   <svg viewBox="0 0 44 44" aria-hidden="true">
                     <circle cx="22" cy="22" r="18" class="score__track" />
-                    <circle cx="22" cy="22" r="18" class="score__value" pathLength="100" [attr.stroke-dasharray]="dash(r.score)" />
+                    <circle
+                      cx="22"
+                      cy="22"
+                      r="18"
+                      class="score__value"
+                      pathLength="100"
+                      [attr.stroke-dasharray]="dash(r.score)"
+                    />
                   </svg>
                   <span>{{ r.score }}</span>
                 </div>
@@ -241,7 +318,13 @@
           @if (filtered().length > visible().length) {
             <div class="more">
               <button type="button" class="btn btn--glass" (click)="more()">
-                Show {{ filtered().length - visible().length > 12 ? 12 : filtered().length - visible().length }} more
+                Show
+                {{
+                  filtered().length - visible().length > 12
+                    ? 12
+                    : filtered().length - visible().length
+                }}
+                more
                 <span class="btn__sub">of {{ filtered().length | number }}</span>
               </button>
             </div>
@@ -252,5 +335,10 @@
     }
   </main>
 
-  <app-brief-player [actionLabel]="briefAction()" [done]="actResult()" (act)="doIt()" (replay)="playBrief()" />
+  <app-brief-player
+    [actionLabel]="briefAction()"
+    [done]="actResult()"
+    (act)="doIt()"
+    (replay)="playBrief()"
+  />
 </div>
