@@ -1,0 +1,132 @@
+<div class="login">
+  <section class="hero" aria-hidden="true">
+    <span class="hero-badge"><app-icon name="sparkles" [size]="14" /> KLX Hackathon 2026</span>
+    <div>
+      <h2 class="hero-title">One source of truth for learning &amp; compliance.</h2>
+      <p class="hero-lead">
+        Imports, PIFOR compliance, approvals and IFCAM sync, all in one place for every KLX role.
+      </p>
+      <ul class="points">
+        <li>
+          <span class="point-icon"><app-icon name="upload" /></span
+          ><span
+            ><strong>Idempotent imports</strong>HR, IFCAM, LinkedIn Learning &amp; Pluralsight</span
+          >
+        </li>
+        <li>
+          <span class="point-icon"><app-icon name="shield-check" /></span
+          ><span
+            ><strong>Compliance engine</strong>One KPI source for dashboards, exports and AI</span
+          >
+        </li>
+        <li>
+          <span class="point-icon"><app-icon name="clipboard" /></span
+          ><span><strong>Approval workflow</strong>Manager, then Training, then Finance</span>
+        </li>
+      </ul>
+    </div>
+    <p class="hero-footer">Angular · Spring Boot · PostgreSQL</p>
+  </section>
+
+  <section class="panel">
+    <div class="panel-top">
+      <button
+        appButton
+        variant="ghost"
+        size="sm"
+        iconOnly
+        type="button"
+        [attr.aria-label]="theme.isDark() ? 'Switch to light mode' : 'Switch to dark mode'"
+        (click)="theme.toggle()"
+      >
+        <app-icon [name]="theme.isDark() ? 'sun' : 'moon'" />
+      </button>
+    </div>
+
+    <div class="card">
+      <div class="brand">
+        <span class="mark" aria-hidden="true">TF</span>
+        <div>
+          <p class="eyebrow">KLX Learning Hub</p>
+          <h1 class="title">Sign in to TalentFlow</h1>
+        </div>
+      </div>
+      <p class="text-secondary">
+        Pick the role for this session. Each session uses one role, and roles never combine.
+      </p>
+
+      @if (sessionExpired()) {
+        <div class="alert alert--info" role="status">
+          Your session has expired. Please sign in again.
+        </div>
+      }
+      @if (errorMessage(); as message) {
+        <div class="alert alert--danger" role="alert">{{ message }}</div>
+      }
+
+      <form class="stack" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+        <div class="field">
+          <label class="field__label" for="email">Work email</label>
+          <input
+            id="email"
+            class="input"
+            type="email"
+            formControlName="email"
+            autocomplete="username"
+            placeholder="firstname.lastname@klx.com"
+            [attr.aria-invalid]="showError('email')"
+          />
+          @if (showError('email')) {
+            <p class="field__error">Enter a valid email address.</p>
+          }
+        </div>
+        <div class="field">
+          <label class="field__label" for="password">Password</label>
+          <input
+            id="password"
+            class="input"
+            type="password"
+            formControlName="password"
+            autocomplete="current-password"
+            [attr.aria-invalid]="showError('password')"
+          />
+          @if (showError('password')) {
+            <p class="field__error">Password is required.</p>
+          }
+        </div>
+        <fieldset class="field">
+          <legend class="field__label">Sign in as</legend>
+          <div class="segmented">
+            @for (role of roles; track role) {
+              <label class="segmented__option">
+                <input type="radio" formControlName="role" [value]="role" />
+                <span>{{ roleLabels[role] }}</span>
+              </label>
+            }
+          </div>
+        </fieldset>
+        <button appButton type="submit" size="lg" fullWidth [loading]="submitting()">
+          Sign in
+        </button>
+      </form>
+
+      @if (demoAccounts.length) {
+        <div class="demo">
+          <p class="demo-title"><app-icon name="sparkles" [size]="14" /> Dev demo accounts</p>
+          <div class="cluster">
+            @for (account of demoAccounts; track account.email) {
+              @for (role of account.roles; track role) {
+                <button type="button" class="demo-chip" (click)="fillDemo(account, role)">
+                  <strong>{{ account.name }}</strong>{{ roleLabels[role] }}
+                </button>
+              }
+            }
+          </div>
+          <p class="field__hint">
+            Password is the API's DEMO_PASSWORD (dev default <code>ChangeMe-dev-only</code>).
+          </p>
+        </div>
+      }
+    </div>
+  </section>
+</div>

@@ -1,0 +1,194 @@
+// ---------------------------------------------------------------------------
+// Design tokens, tier 2: semantic tokens per theme.
+//
+// Light mode lives on :root, dark mode on [data-theme='dark'] (set on <html>
+// by ThemeService). Both blocks define EXACTLY the same variable names, so a
+// component written with var(--bg-surface) works in both themes for free.
+// To add a token: add it to BOTH blocks.
+// ---------------------------------------------------------------------------
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+
+  /* Surfaces */
+  --bg-page: var(--palette-slate-75);
+  --bg-surface: var(--palette-white);
+  --bg-surface-subtle: var(--palette-slate-50);
+  --bg-elevated: var(--palette-white);
+  --bg-hover: var(--palette-slate-100);
+  --bg-active: var(--palette-slate-200);
+  --bg-overlay: color-mix(in srgb, var(--palette-slate-900) 45%, transparent);
+
+  /* Text */
+  --text-primary: var(--palette-slate-900);
+  --text-secondary: var(--palette-slate-600);
+  --text-muted: var(--palette-slate-500);
+  --text-inverse: var(--palette-white);
+  --text-on-brand: var(--palette-white);
+  --text-link: var(--palette-indigo-600);
+
+  /* Borders */
+  --border-subtle: var(--palette-slate-200);
+  --border-strong: var(--palette-slate-300);
+  --border-focus: var(--palette-indigo-500);
+
+  /* Brand */
+  --color-primary: var(--palette-indigo-600);
+  --color-primary-hover: var(--palette-indigo-700);
+  --color-primary-active: var(--palette-indigo-800);
+  --color-primary-soft: var(--palette-indigo-50);
+  --color-primary-soft-text: var(--palette-indigo-700);
+  --brand-gradient: linear-gradient(
+    135deg,
+    var(--palette-indigo-600) 0%,
+    var(--palette-violet-600) 55%,
+    var(--palette-sky-500) 100%
+  );
+
+  /* Feedback (icons, deltas, accents) */
+  --color-success: var(--palette-emerald-600);
+  --color-warning: var(--palette-amber-600);
+  --color-danger: var(--palette-rose-600);
+  --color-info: var(--palette-sky-600);
+
+  /* Buttons */
+  --btn-primary-bg: var(--color-primary);
+  --btn-primary-bg-hover: var(--color-primary-hover);
+  --btn-primary-text: var(--palette-white);
+  --btn-secondary-bg: var(--bg-surface);
+  --btn-secondary-bg-hover: var(--bg-hover);
+  --btn-secondary-text: var(--text-primary);
+  --btn-secondary-border: var(--border-strong);
+  --btn-ghost-text: var(--text-secondary);
+  --btn-ghost-bg-hover: var(--bg-hover);
+  --btn-danger-bg: var(--palette-rose-600);
+  --btn-danger-bg-hover: var(--palette-rose-700);
+  --btn-danger-text: var(--palette-white);
+
+  /* Form controls */
+  --input-bg: var(--bg-surface);
+  --input-border: var(--border-strong);
+  --input-border-hover: var(--palette-slate-400);
+  --input-placeholder: var(--palette-slate-400);
+  --focus-ring: 0 0 0 3px color-mix(in srgb, var(--palette-indigo-500) 28%, transparent);
+
+  /* Domain statuses */
+  --status-compliant-bg: var(--palette-emerald-50);
+  --status-compliant-fg: var(--palette-emerald-700);
+  --status-at-risk-bg: var(--palette-amber-50);
+  --status-at-risk-fg: var(--palette-amber-700);
+  --status-non-compliant-bg: var(--palette-rose-50);
+  --status-non-compliant-fg: var(--palette-rose-700);
+  --status-unresolved-bg: var(--palette-violet-50);
+  --status-unresolved-fg: var(--palette-violet-700);
+  --status-info-bg: var(--palette-sky-50);
+  --status-info-fg: var(--palette-sky-700);
+  --status-neutral-bg: var(--palette-slate-100);
+  --status-neutral-fg: var(--palette-slate-600);
+
+  /* Misc */
+  --skeleton-base: var(--palette-slate-100);
+  --skeleton-highlight: var(--palette-slate-200);
+  --scrollbar-thumb: var(--palette-slate-300);
+
+  /* Elevation */
+  --shadow-xs: 0 1px 2px color-mix(in srgb, var(--palette-slate-900) 5%, transparent);
+  --shadow-sm:
+    0 1px 3px color-mix(in srgb, var(--palette-slate-900) 8%, transparent),
+    0 1px 2px color-mix(in srgb, var(--palette-slate-900) 4%, transparent);
+  --shadow-md:
+    0 6px 16px -4px color-mix(in srgb, var(--palette-slate-900) 10%, transparent),
+    0 2px 6px -2px color-mix(in srgb, var(--palette-slate-900) 6%, transparent);
+  --shadow-lg: 0 24px 48px -12px color-mix(in srgb, var(--palette-slate-900) 22%, transparent);
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  /* Surfaces */
+  --bg-page: var(--palette-ink-950);
+  --bg-surface: var(--palette-ink-900);
+  --bg-surface-subtle: var(--palette-ink-850);
+  --bg-elevated: var(--palette-ink-800);
+  --bg-hover: var(--palette-ink-750);
+  --bg-active: var(--palette-ink-700);
+  --bg-overlay: color-mix(in srgb, var(--palette-ink-950) 72%, transparent);
+
+  /* Text */
+  --text-primary: var(--palette-ink-50);
+  --text-secondary: var(--palette-ink-300);
+  --text-muted: var(--palette-ink-400);
+  --text-inverse: var(--palette-ink-950);
+  --text-on-brand: var(--palette-white);
+  --text-link: var(--palette-indigo-300);
+
+  /* Borders */
+  --border-subtle: var(--palette-ink-700);
+  --border-strong: var(--palette-ink-600);
+  --border-focus: var(--palette-indigo-400);
+
+  /* Brand */
+  --color-primary: var(--palette-indigo-400);
+  --color-primary-hover: var(--palette-indigo-300);
+  --color-primary-active: var(--palette-indigo-200);
+  --color-primary-soft: color-mix(in srgb, var(--palette-indigo-400) 16%, transparent);
+  --color-primary-soft-text: var(--palette-indigo-200);
+  --brand-gradient: linear-gradient(
+    135deg,
+    var(--palette-indigo-700) 0%,
+    var(--palette-violet-700) 55%,
+    var(--palette-sky-700) 100%
+  );
+
+  /* Feedback */
+  --color-success: var(--palette-emerald-400);
+  --color-warning: var(--palette-amber-400);
+  --color-danger: var(--palette-rose-400);
+  --color-info: var(--palette-sky-400);
+
+  /* Buttons */
+  --btn-primary-bg: var(--palette-indigo-500);
+  --btn-primary-bg-hover: var(--palette-indigo-400);
+  --btn-primary-text: var(--palette-white);
+  --btn-secondary-bg: var(--palette-ink-850);
+  --btn-secondary-bg-hover: var(--palette-ink-750);
+  --btn-secondary-text: var(--text-primary);
+  --btn-secondary-border: var(--palette-ink-600);
+  --btn-ghost-text: var(--text-secondary);
+  --btn-ghost-bg-hover: var(--palette-ink-750);
+  --btn-danger-bg: var(--palette-rose-500);
+  --btn-danger-bg-hover: var(--palette-rose-400);
+  --btn-danger-text: var(--palette-white);
+
+  /* Form controls */
+  --input-bg: var(--palette-ink-950);
+  --input-border: var(--palette-ink-600);
+  --input-border-hover: var(--palette-ink-500);
+  --input-placeholder: var(--palette-ink-500);
+  --focus-ring: 0 0 0 3px color-mix(in srgb, var(--palette-indigo-400) 35%, transparent);
+
+  /* Domain statuses */
+  --status-compliant-bg: color-mix(in srgb, var(--palette-emerald-400) 14%, transparent);
+  --status-compliant-fg: var(--palette-emerald-300);
+  --status-at-risk-bg: color-mix(in srgb, var(--palette-amber-400) 14%, transparent);
+  --status-at-risk-fg: var(--palette-amber-300);
+  --status-non-compliant-bg: color-mix(in srgb, var(--palette-rose-400) 15%, transparent);
+  --status-non-compliant-fg: var(--palette-rose-300);
+  --status-unresolved-bg: color-mix(in srgb, var(--palette-violet-400) 16%, transparent);
+  --status-unresolved-fg: var(--palette-violet-300);
+  --status-info-bg: color-mix(in srgb, var(--palette-sky-400) 14%, transparent);
+  --status-info-fg: var(--palette-sky-300);
+  --status-neutral-bg: color-mix(in srgb, var(--palette-ink-400) 16%, transparent);
+  --status-neutral-fg: var(--palette-ink-200);
+
+  /* Misc */
+  --skeleton-base: var(--palette-ink-800);
+  --skeleton-highlight: var(--palette-ink-700);
+  --scrollbar-thumb: var(--palette-ink-600);
+
+  /* Elevation */
+  --shadow-xs: 0 1px 2px color-mix(in srgb, var(--palette-ink-950) 60%, transparent);
+  --shadow-sm: 0 1px 3px color-mix(in srgb, var(--palette-ink-950) 70%, transparent);
+  --shadow-md: 0 8px 20px -6px color-mix(in srgb, var(--palette-ink-950) 80%, transparent);
+  --shadow-lg: 0 28px 56px -12px color-mix(in srgb, var(--palette-ink-950) 90%, transparent);
+}

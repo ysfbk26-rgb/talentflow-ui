@@ -1,0 +1,17 @@
+<div class="page">
+  <app-card>
+    <div class="coming-soon">
+      <span class="empty-state__icon icon"><app-icon [name]="icon()" [size]="24" /></span>
+      <app-badge tone="primary">{{ phase() }}</app-badge>
+      <h2 class="heading">{{ heading() }}</h2>
+      <p class="text">{{ description() }}</p>
+      @if (highlights().length) {
+        <ul class="list">
+          @for (item of highlights(); track item) {
+            <li><app-icon name="check-circle" [size]="16" /> {{ item }}</li>
+          }
+        </ul>
+      }
+    </div>
+  </app-card>
+</div>

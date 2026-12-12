@@ -1,0 +1,31 @@
+<div class="top">
+  <span class="label">{{ label() }}</span>
+  @if (icon(); as icon) {
+    <span class="icon"><app-icon [name]="icon" [size]="18" /></span>
+  }
+</div>
+@if (loading()) {
+  <span class="skeleton value-skeleton"></span>
+} @else {
+  <p class="value tabular">
+    @if (isNumber()) {
+      {{ value() | number }}
+    } @else {
+      {{ value() ?? '-' }}
+    }
+    @if (suffix()) {
+      <span class="suffix">{{ suffix() }}</span>
+    }
+  </p>
+}
+<div class="footer">
+  @if (delta(); as delta) {
+    <span class="delta delta--{{ deltaTone() }}">
+      <app-icon [name]="trend() === 'down' ? 'trending-down' : 'trending-up'" [size]="13" />
+      {{ delta > 0 ? '+' : '' }}{{ delta | number: '1.0-1' }}{{ deltaSuffix() }}
+    </span>
+  }
+  @if (hint()) {
+    <span class="hint">{{ hint() }}</span>
+  }
+</div>

@@ -1,0 +1,36 @@
+<dialog
+  #dialog
+  class="modal modal--{{ size() }}"
+  [attr.aria-labelledby]="titleId"
+  (cancel)="onCancel($event)"
+  (click)="onDialogClick($event)"
+>
+  @if (open()) {
+    <div class="panel">
+      <header class="header">
+        <div class="heading">
+          <h2 class="title" [id]="titleId">{{ title() }}</h2>
+          @if (description()) {
+            <p class="description">{{ description() }}</p>
+          }
+        </div>
+        <ng-content select="[modal-header]" />
+        @if (dismissible()) {
+          <button
+            appButton
+            variant="ghost"
+            size="sm"
+            iconOnly
+            type="button"
+            aria-label="Close dialog"
+            (click)="requestClose()"
+          >
+            <app-icon name="x" />
+          </button>
+        }
+      </header>
+      <div class="body"><ng-content /></div>
+      <footer class="footer"><ng-content select="[modal-footer]" /></footer>
+    </div>
+  }
+</dialog>

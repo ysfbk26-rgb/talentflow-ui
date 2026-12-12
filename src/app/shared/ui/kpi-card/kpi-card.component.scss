@@ -1,0 +1,95 @@
+:host {
+  --kpi-soft: var(--color-primary-soft);
+  --kpi-fg: var(--color-primary);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-5);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-xs);
+}
+:host(.kpi--success) {
+  --kpi-soft: var(--status-compliant-bg);
+  --kpi-fg: var(--status-compliant-fg);
+}
+:host(.kpi--warning) {
+  --kpi-soft: var(--status-at-risk-bg);
+  --kpi-fg: var(--status-at-risk-fg);
+}
+:host(.kpi--danger) {
+  --kpi-soft: var(--status-non-compliant-bg);
+  --kpi-fg: var(--status-non-compliant-fg);
+}
+:host(.kpi--neutral) {
+  --kpi-soft: var(--status-neutral-bg);
+  --kpi-fg: var(--status-neutral-fg);
+}
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.label {
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--text-secondary);
+}
+.icon {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--radius-lg);
+  background: var(--kpi-soft);
+  color: var(--kpi-fg);
+}
+.value {
+  font-size: var(--text-3xl);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--tracking-tight);
+  line-height: 1.1;
+}
+.suffix {
+  margin-left: var(--space-0-5);
+  font-size: var(--text-lg);
+  color: var(--text-muted);
+}
+.value-skeleton {
+  width: 55%;
+  height: 2.2rem;
+}
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 1.25rem;
+  font-size: var(--text-xs);
+}
+.delta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-0-5);
+  padding: var(--space-0-5) var(--space-1-5);
+  border-radius: var(--radius-full);
+  font-weight: var(--font-weight-semibold);
+}
+.delta--good {
+  background: var(--status-compliant-bg);
+  color: var(--status-compliant-fg);
+}
+.delta--bad {
+  background: var(--status-non-compliant-bg);
+  color: var(--status-non-compliant-fg);
+}
+.delta--neutral {
+  background: var(--status-neutral-bg);
+  color: var(--status-neutral-fg);
+}
+.hint {
+  color: var(--text-muted);
+}

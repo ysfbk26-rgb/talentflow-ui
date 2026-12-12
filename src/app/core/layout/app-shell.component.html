@@ -1,0 +1,81 @@
+<div class="shell" [class.shell--collapsed]="collapsed()" [class.shell--open]="mobileOpen()">
+  <a class="skip-link" href="#main-content">Skip to content</a>
+
+  <aside class="sidebar" aria-label="Primary">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">TF</span>
+      <span class="brand-text"><strong>TalentFlow</strong><small>KLX Learning Hub</small></span>
+    </div>
+    <nav class="nav">
+      @for (section of navSections(); track section.id) {
+        <p class="section">{{ section.label }}</p>
+        <ul>
+          @for (item of section.items; track item.key) {
+            <li>
+              <a
+                class="nav-link"
+                [routerLink]="'/' + item.path"
+                routerLinkActive="nav-link--active"
+                ariaCurrentWhenActive="page"
+                [attr.title]="collapsed() ? item.label : null"
+              >
+                <app-icon [name]="item.icon" [size]="18" />
+                <span class="label">{{ item.label }}</span>
+                @if (item.status === 'planned') {
+                  <span class="tag">Soon</span>
+                }
+              </a>
+            </li>
+          }
+        </ul>
+      }
+    </nav>
+  </aside>
+  <div class="scrim" aria-hidden="true" (click)="mobileOpen.set(false)"></div>
+
+  <div class="main">
+    <header class="topbar">
+      <button
+        appButton
+        variant="ghost"
+        size="sm"
+        iconOnly
+        type="button"
+        aria-label="Toggle navigation"
+        (click)="toggleSidebar()"
+      >
+        <app-icon name="panel-left" />
+      </button>
+      <h1 class="title">{{ pageTitle() }}</h1>
+      <div class="actions">
+        <button
+          appButton
+          variant="ghost"
+          size="sm"
+          iconOnly
+          type="button"
+          [attr.aria-label]="theme.isDark() ? 'Switch to light mode' : 'Switch to dark mode'"
+          (click)="theme.toggle()"
+        >
+          <app-icon [name]="theme.isDark() ? 'sun' : 'moon'" />
+        </button>
+        @if (roleLabel()) {
+          <app-badge tone="primary">{{ roleLabel() }}</app-badge>
+        }
+        <div class="user">
+          <span class="avatar" aria-hidden="true">{{ initials() }}</span>
+          <span class="user-text">
+            <strong>{{ auth.displayName() }}</strong>
+            <small>{{ auth.user()?.email }}</small>
+          </span>
+        </div>
+        <button appButton variant="ghost" size="sm" type="button" (click)="logout()">
+          <app-icon name="log-out" [size]="16" /><span class="hide-below-sm">Sign out</span>
+        </button>
+      </div>
+    </header>
+    <main id="main-content" class="content" tabindex="-1">
+      <router-outlet />
+    </main>
+  </div>
+</div>

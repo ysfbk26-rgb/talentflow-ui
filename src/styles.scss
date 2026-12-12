@@ -1,1 +1,6 @@
-/* You can add global styles to this file, and also import other style files */
+// Global stylesheet entry point. Order matters:
+// tokens (raw scales) -> themes (semantic light/dark tokens) -> base -> primitives.
+@use 'styles/tokens';
+@use 'styles/themes';
+@use 'styles/base';
+@use 'styles/primitives';
