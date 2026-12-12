@@ -2,7 +2,8 @@ name: Frontend CI/CD
 
 on:
   push:
-    branches: [main, master, dev, develop]
+    # Every pushed branch is built and scanned by SonarQube Cloud; deploy stays master-only (see build-and-deploy).
+    branches: ['**']
   pull_request:
     branches: [main, master, dev, develop]
   workflow_dispatch:
@@ -21,19 +22,60 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          # Full history is required by SonarQube Cloud for blame and new-code detection.
+          fetch-depth: 0
 
       - name: Set up Node 22
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '22'
           cache: npm
 
       - name: Install dependencies
-        run: npm ci
+        run: npm ci --ignore-scripts
 
-      - name: Run unit tests (Vitest, headless)
-        run: npm test -- --watch=false
+      - name: Run unit tests with coverage (Vitest, headless)
+        run: npm test -- --watch=false --coverage
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: lcov-report
+          path: coverage/
+          if-no-files-found: ignore
+
+      - name: Check SonarCloud configuration
+        id: sonar_cfg
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          if [ -n "$SONAR_TOKEN" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Analyze with SonarQube Cloud
+        if: steps.sonar_cfg.outputs.enabled == 'true' && !cancelled()
+        uses: SonarSource/sonarqube-scan-action@fd88b7d7ccbaefd23d8f36f73b59db7a3d246602 # v6.0.0
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_ORGANIZATION: ${{ vars.SONAR_ORGANIZATION || secrets.SONAR_ORGANIZATION }}
+          SONAR_PROJECT_KEY: ${{ vars.SONAR_PROJECT_KEY || secrets.SONAR_PROJECT_KEY }}
+        with:
+          args: >-
+            -Dsonar.organization=${{ env.SONAR_ORGANIZATION || 'ysfbk26-rgb' }}
+            -Dsonar.projectKey=${{ env.SONAR_PROJECT_KEY || 'ysfbk26-rgb_talentflow-ui' }}
+            -Dsonar.qualitygate.wait=true
+
+      - name: SonarQube Cloud skipped (no SONAR_TOKEN)
+        if: steps.sonar_cfg.outputs.enabled != 'true'
+        run: |
+          echo "::notice::SONAR_TOKEN secret is not set, so SonarQube Cloud analysis was skipped."
+          echo "Add a SONAR_TOKEN repository secret (SonarQube Cloud token) to enable code quality and coverage analysis."
 
       - name: Production build
         run: npm run build
@@ -49,24 +91,24 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Compute lowercase image name
         id: image
         run: echo "name=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/talentflow-ui" >> "$GITHUB_OUTPUT"
 
       - name: Log in to GitHub Container Registry
-        uses: docker/login-action@v3
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
+        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
 
       - name: Build and push image
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
         with:
           context: .
           push: true
@@ -103,7 +145,7 @@ jobs:
 
       - name: Connect to Tailscale (OAuth)
         if: steps.deploy_cfg.outputs.enabled == 'true' && steps.deploy_cfg.outputs.ts_mode == 'oauth'
-        uses: tailscale/github-action@v3
+        uses: tailscale/github-action@6cae46e2d796f265265cfcf628b72a32b4d7cade # v3.3.0
         with:
           oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
           oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
@@ -111,7 +153,7 @@ jobs:
 
       - name: Connect to Tailscale (Auth key)
         if: steps.deploy_cfg.outputs.enabled == 'true' && steps.deploy_cfg.outputs.ts_mode == 'authkey'
-        uses: tailscale/github-action@v3
+        uses: tailscale/github-action@6cae46e2d796f265265cfcf628b72a32b4d7cade # v3.3.0
         with:
           authkey: ${{ secrets.TS_AUTHKEY }}
 
@@ -138,7 +180,7 @@ jobs:
 
       - name: Deploy to VPS over SSH
         if: steps.deploy_cfg.outputs.enabled == 'true'
-        uses: appleboy/ssh-action@v1
+        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
         env:
           GHCR_TOKEN: ${{ secrets.GHCR_PAT || secrets.GITHUB_TOKEN }}
           GHCR_USER: ${{ github.actor }}

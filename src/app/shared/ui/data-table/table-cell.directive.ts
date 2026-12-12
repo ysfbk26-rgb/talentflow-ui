@@ -10,8 +10,13 @@ import { CellContext } from './table.models';
  */
 @Directive({ selector: 'ng-template[appCell]' })
 export class AppCellDirective<T = unknown> {
-  readonly column = input.required<string>({ alias: 'appCell' });
-  readonly rowsType = input<readonly T[] | null | undefined>(undefined, { alias: 'appCellOf' });
+  /** Column key: bound by the `appCell` attribute. */
+  readonly appCell = input.required<string>();
+  /** Optional rows, only used to type the template context: bound by `[appCellOf]`. */
+  readonly appCellOf = input<readonly T[] | null | undefined>(undefined);
+  /** Stable names used by <app-data-table>. */
+  readonly column = this.appCell;
+  readonly rowsType = this.appCellOf;
   readonly template = inject<TemplateRef<CellContext<T>>>(TemplateRef);
 
   static ngTemplateContextGuard<T>(_dir: AppCellDirective<T>, ctx: unknown): ctx is CellContext<T> {

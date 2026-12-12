@@ -291,7 +291,6 @@
     },
     "session": {
       "title": "Votre session",
-      "subtitle": "Depuis GET /auth/me",
       "activeRole": "Rôle actif",
       "notLinked": "Pas encore associé. Importez le registre RH."
     },
