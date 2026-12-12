@@ -112,4 +112,52 @@ describe('DashboardPageComponent', () => {
     });
     expect(() => http.verify()).not.toThrow();
   }, 20_000);
+
+  it('writes the executive summary in three labelled lines', async () => {
+    configure(AUTH_TRAINING);
+    const fixture = TestBed.createComponent(DashboardPageComponent);
+    await settle(fixture);
+    for (const req of http.match(() => true)) {
+      const url = req.request.url;
+      if (url.includes('/kpis/overview')) req.flush(KPI_OVERVIEW_FIXTURE);
+      else if (url.includes('/by-business-unit')) req.flush({ rows: [], total: null });
+      else if (url.includes('/learning-paths')) req.flush([]);
+      else req.flush({ content: [], page: 0, size: 6, totalElements: 0, totalPages: 0 });
+    }
+    await settle(fixture);
+
+    (fixture.componentInstance as unknown as { summarize: () => void }).summarize();
+    const ANSWER_TEXT =
+      'Compliance: 75 percent are compliant.\nRisks: 3 people may miss a deadline.\nActions: remind them today.';
+    http.expectOne((r) => r.url.endsWith('/ai/foresight/executive-summary')).flush({
+        interactionId: 'x',
+        question: 'q',
+        answer: ANSWER_TEXT,
+        refused: false,
+        refusalReason: null,
+        intent: 'INTENT',
+        scope: 'TEAM',
+        referenceDate: '2026-06-30',
+        missingDataNoted: false,
+        citations: [],
+        askedAt: '2026-06-30T10:00:00Z',
+        grounding: {
+          engine: 'CLAUDE',
+          model: 'claude-sonnet-5-5',
+          facts: [],
+          citedFactIds: ['F1'],
+          unverifiedNumbers: [],
+          fallbackReason: null,
+        },
+      });
+    await settle(fixture);
+
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('Executive summary');
+    expect(text).toContain('75 percent are compliant.');
+    expect(text).toContain('remind them today.');
+    const labels = (fixture.nativeElement as HTMLElement).querySelectorAll('.exec__label');
+    expect([...labels].map((l) => l.textContent?.trim())).toEqual(['Compliance', 'Risks', 'Actions']);
+    http.verify();
+  }, 20_000);
 });

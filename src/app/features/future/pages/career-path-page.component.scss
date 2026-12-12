@@ -271,6 +271,32 @@
   animation: f-blink 1s steps(1) infinite;
 }
 
+.goal-read {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0.5rem 0 0;
+  padding: 0.2rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  color: var(--f-ink-2);
+  border: 1px solid var(--f-line);
+
+  &--model {
+    color: var(--f-cyan);
+    border-color: color-mix(in srgb, var(--f-cyan) 45%, transparent);
+    background: color-mix(in srgb, var(--f-cyan) 10%, transparent);
+  }
+}
+
+.story__hik {
+  display: block;
+  margin-top: 0.9rem;
+  color: var(--f-ink-2);
+  --hik-accent: var(--f-cyan);
+}
+
 .story {
   margin: 1rem 0 0;
   padding: 0;

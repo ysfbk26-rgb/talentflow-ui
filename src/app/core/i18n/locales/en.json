@@ -299,6 +299,15 @@
     "statusLanguage": {
       "title": "Status language",
       "subtitle": "One semantic token per status, in both themes"
+    },
+    "summary": {
+      "button": "Executive summary",
+      "again": "Refresh summary",
+      "title": "Executive summary",
+      "subtitle": "Compliance, risks and recommended actions in three lines, written from TalentFlow's own figures.",
+      "copy": "Copy",
+      "copied": "Copied",
+      "error": "The summary could not be produced. Please try again."
     }
   },
   "catalogue": {

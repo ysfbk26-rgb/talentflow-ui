@@ -103,12 +103,25 @@
         <div class="route__head">
           <div class="route__text">
             <p class="eyebrow">Route to {{ p.targetRole }}</p>
+            <p class="goal-read" [class.goal-read--model]="p.goalMatchedBy === 'CLAUDE'">
+              @if (p.goalMatchedBy === 'CLAUDE') {
+                <app-icon name="sparkles" [size]="13" /> Claude read your goal “{{ p.goal }}” and picked
+                {{ p.targetRole }}
+              } @else if (p.goalMatchedBy === 'KEYWORDS') {
+                Matched “{{ p.goal }}” to {{ p.targetRole }} by keywords
+              } @else {
+                Built from the skills named in “{{ p.goal }}”
+              }
+            </p>
             <h2 class="headline">{{ typed() }}<span class="caret" aria-hidden="true"></span></h2>
             <ul class="story">
               @for (line of p.story; track $index) {
                 <li [style.--i]="$index">{{ line }}</li>
               }
             </ul>
+            @if (storyAnswer(); as a) {
+              <app-how-i-know class="story__hik" [answer]="a" />
+            }
           </div>
 
           <div class="ready" [attr.aria-label]="'Ready today ' + p.readinessNow + '%, after the route ' + p.readinessAfter + '%'">

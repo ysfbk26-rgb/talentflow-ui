@@ -299,6 +299,15 @@
     "statusLanguage": {
       "title": "Langage des statuts",
       "subtitle": "Un jeton sémantique par statut, dans les deux thèmes"
+    },
+    "summary": {
+      "button": "Synthèse exécutive",
+      "again": "Actualiser la synthèse",
+      "title": "Synthèse exécutive",
+      "subtitle": "Conformité, risques et actions recommandées en trois lignes, rédigés à partir des chiffres de TalentFlow.",
+      "copy": "Copier",
+      "copied": "Copié",
+      "error": "La synthèse n'a pas pu être produite. Veuillez réessayer."
     }
   },
   "catalogue": {

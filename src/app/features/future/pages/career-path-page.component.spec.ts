@@ -87,6 +87,16 @@ describe('CareerPathPageComponent', () => {
     await flushRun(cmp);
   }, 15_000);
 
+  it('says Claude read the goal and shows How I know for the story', async () => {
+    const { fixture, cmp } = await createStarted();
+    cmp.onGoal({ target: { value: 'move into data' } } as unknown as Event);
+    await flushRun(cmp);
+    await settle(fixture);
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('.goal-read--model')?.textContent).toContain('Claude read your goal');
+    expect(el.querySelector('app-how-i-know')).not.toBeNull();
+  }, 15_000);
+
   it('formats steps and icons', async () => {
     const { cmp } = await createStarted();
     const step = MOCK_CAREER_PATH.steps[0];

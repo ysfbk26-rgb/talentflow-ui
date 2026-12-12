@@ -2,6 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { API_BASE_URL } from '../../../core/config/api.config';
+import type { AiAnswerDto } from '../../ai-assistant/models/ai.models';
 import type {
   ActResultDto,
   BriefDto,
@@ -31,6 +32,16 @@ export class ForesightApiService {
   /** Spoken brief written by Claude from the foresight facts (rule-based sentences as fallback). */
   brief(): Observable<BriefDto> {
     return this.http.get<BriefDto>(this.baseUrl + '/ai/foresight/brief');
+  }
+
+  /** "Why?" on a likely-to-miss row: the score explained in plain words, with its grounding. */
+  why(employeeId: string): Observable<AiAnswerDto> {
+    return this.http.get<AiAnswerDto>(this.baseUrl + '/ai/foresight/why/' + encodeURIComponent(employeeId));
+  }
+
+  /** Three-line executive summary (compliance, risks, actions) for Managers, Training and Finance. */
+  executiveSummary(): Observable<AiAnswerDto> {
+    return this.http.get<AiAnswerDto>(this.baseUrl + '/ai/foresight/executive-summary');
   }
 
   nudge(): Observable<ActResultDto> {

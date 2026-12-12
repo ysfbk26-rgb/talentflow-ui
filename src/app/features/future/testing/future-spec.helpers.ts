@@ -273,6 +273,15 @@ export const MOCK_CAREER_PATH: CareerPathDto = {
   canSend: true,
   assumptions: [],
   method: 'unit-test',
+  goalMatchedBy: 'CLAUDE',
+  storyGrounding: {
+    engine: 'CLAUDE',
+    model: 'claude-sonnet-5-5',
+    facts: [],
+    citedFactIds: ['F1'],
+    unverifiedNumbers: [],
+    fallbackReason: null,
+  },
 };
 
 export function stubMatchMedia(reduced = true): void {

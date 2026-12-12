@@ -299,6 +299,15 @@
     "statusLanguage": {
       "title": "Lenguaje de estados",
       "subtitle": "Un token semántico por estado, en ambos temas"
+    },
+    "summary": {
+      "button": "Resumen ejecutivo",
+      "again": "Actualizar resumen",
+      "title": "Resumen ejecutivo",
+      "subtitle": "Cumplimiento, riesgos y acciones recomendadas en tres líneas, redactados con las cifras de TalentFlow.",
+      "copy": "Copiar",
+      "copied": "Copiado",
+      "error": "No se pudo generar el resumen. Inténtalo de nuevo."
     }
   },
   "catalogue": {

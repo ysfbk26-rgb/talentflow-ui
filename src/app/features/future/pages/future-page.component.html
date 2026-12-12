@@ -301,6 +301,15 @@
                       <small>{{ r.businessUnit ?? 'No business unit' }}</small>
                     </div>
                     <span class="level">{{ levelLabels[r.level] }}</span>
+                    <button
+                      type="button"
+                      class="why-btn"
+                      [class.why-btn--on]="whyOpen() === r.employeeId"
+                      [attr.aria-expanded]="whyOpen() === r.employeeId"
+                      (click)="toggleWhy(r)"
+                    >
+                      <app-icon name="sparkles" [size]="13" /> Why?
+                    </button>
                   </div>
                   <p class="risk__driver">
                     <span class="risk__course">{{ short(r.driver.title) }}</span>
@@ -311,6 +320,16 @@
                       <li>{{ why }}</li>
                     }
                   </ul>
+                  @if (whyOpen() === r.employeeId) {
+                    <div class="why" aria-live="polite">
+                      @if (whyAnswers()[r.employeeId]; as w) {
+                        <p class="why__text">{{ w.answer }}</p>
+                        <app-how-i-know class="answer__hik" [answer]="w" />
+                      } @else {
+                        <p class="why__text why__text--wait">Working out why…</p>
+                      }
+                    </div>
+                  }
                 </div>
               </li>
             }

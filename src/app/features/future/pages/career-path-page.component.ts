@@ -16,6 +16,8 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
 import { FutureModeService } from '../../../core/future/future-mode.service';
 import { AppIconComponent, ToastService } from '../../../shared/ui';
+import { HowIKnowComponent } from '../../ai-assistant/components/how-i-know.component';
+import type { AiAnswerDto } from '../../ai-assistant/models/ai.models';
 import { AppFutureNavComponent } from '../components/future-nav.component';
 import type { CareerPathDto, CareerStartDto, PathPhase, PathStepDto } from '../models/future.models';
 import { ForesightApiService } from '../services/foresight-api.service';
@@ -39,7 +41,14 @@ const PROVIDERS: Readonly<Record<string, string>> = {
  */
 @Component({
   selector: 'app-career-path-page',
-  imports: [DatePipe, DecimalPipe, RouterLink, AppIconComponent, AppFutureNavComponent],
+  imports: [
+    DatePipe,
+    DecimalPipe,
+    RouterLink,
+    AppIconComponent,
+    AppFutureNavComponent,
+    HowIKnowComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './career-path-page.component.html',
   styleUrl: './career-path-page.component.scss',
@@ -65,6 +74,25 @@ export class CareerPathPageComponent {
   protected readonly error = signal<string | null>(null);
   protected readonly path = signal<CareerPathDto | null>(null);
   protected readonly typed = signal('');
+  /** The story as an assistant answer, so the shared "How I know" panel can show its facts and checks. */
+  protected readonly storyAnswer = computed<AiAnswerDto | null>(() => {
+    const p = this.path();
+    if (!p?.storyGrounding) return null;
+    return {
+      interactionId: 'career-path-story',
+      question: p.goal,
+      answer: p.story.join(' '),
+      refused: false,
+      refusalReason: null,
+      intent: 'CAREER_PATH_STORY',
+      scope: p.self ? 'SELF' : 'TEAM',
+      referenceDate: '',
+      missingDataNoted: false,
+      citations: [],
+      askedAt: '',
+      grounding: p.storyGrounding,
+    };
+  });
   protected readonly sending = signal(false);
   protected readonly sent = signal<string | null>(null);
 
