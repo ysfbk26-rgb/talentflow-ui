@@ -8,6 +8,12 @@ interface Row {
 }
 
 describe('AppDataTableComponent', () => {
+  beforeEach(() => {
+    // Pin English so the pager text does not depend on the runner's language or another spec.
+    localStorage.setItem('talentflow.locale', 'en');
+    TestBed.resetTestingModule();
+  });
+
   it('paginates client-side rows', async () => {
     const fixture = TestBed.createComponent(AppDataTableComponent<Row>);
     const rows: Row[] = Array.from({ length: 25 }, (_, i) => ({ id: i, name: 'Row ' + i }));
