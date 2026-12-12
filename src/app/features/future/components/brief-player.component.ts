@@ -1,6 +1,14 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { VoiceBriefService } from '../services/voice-brief.service';
 
+/** Who wrote the brief that is playing: Claude from the foresight facts, or the rule-based templates. */
+export interface BriefAuthor {
+  readonly label: string;
+  readonly model: boolean;
+  /** Tooltip: the model, or why the rule-based brief was used. */
+  readonly title: string;
+}
+
 /** Floating captioned player for the spoken brief, with the one-tap (or one-word) action. */
 @Component({
   selector: 'app-brief-player',
@@ -14,6 +22,14 @@ import { VoiceBriefService } from '../services/voice-brief.service';
             <i></i><i></i><i></i><i></i><i></i>
           </span>
           <span class="player__label">{{ voice.phase() === 'speaking' ? 'Your brief' : 'That was your brief' }}</span>
+          @if (writtenBy(); as by) {
+            <span class="by" [class.by--model]="by.model" [title]="by.title">
+              @if (by.model) {
+                <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M12 3l1.8 4.9L19 9.7l-4.2 3.2 1.5 5.1L12 15l-4.3 3 1.5-5.1L5 9.7l5.2-1.8z" fill="currentColor" /></svg>
+              }
+              {{ by.label }}
+            </span>
+          }
           <span class="player__steps" aria-hidden="true">
             @for (s of voice.sentences(); track $index) {
               <i [class.on]="$index <= voice.index()"></i>
@@ -56,6 +72,7 @@ export class AppBriefPlayerComponent {
   protected readonly voice = inject(VoiceBriefService);
 
   readonly actionLabel = input<string | null>(null);
+  readonly writtenBy = input<BriefAuthor | null>(null);
   /** Result of the action once done (shown instead of the button). */
   readonly done = input<string | null>(null);
   readonly act = output<void>();

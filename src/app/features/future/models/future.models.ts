@@ -1,4 +1,5 @@
 import type { IsoDate, IsoInstant, Uuid } from '../../../core/api/api.models';
+import type { AiGrounding } from '../../ai-assistant/models/ai.models';
 
 /** ai.service.ForesightService.RiskObligationDto */
 export interface RiskObligationDto {
@@ -68,6 +69,15 @@ export interface ForesightDto {
   readonly brief: string[];
   readonly method: string;
   readonly calculatedAt: IsoInstant;
+}
+
+/**
+ * GET /api/v1/ai/foresight/brief (ai.service.BriefWriter.BriefDto): the spoken brief written by Claude from the
+ * foresight facts, or the rule-based sentences when the model is off or its text fails the checks.
+ */
+export interface BriefDto {
+  readonly sentences: string[];
+  readonly grounding: AiGrounding;
 }
 
 /** POST /api/v1/ai/foresight/nudge (ai.service.ForesightService.ActResultDto) */

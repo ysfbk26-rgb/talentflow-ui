@@ -19,10 +19,11 @@ import { VoiceMicComponent } from '../../ai-assistant/components/voice-mic.compo
 import type { AiAnswerDto } from '../../ai-assistant/models/ai.models';
 import { SUGGESTED_PROMPTS } from '../../ai-assistant/pages/suggested-prompts';
 import { AiApiService } from '../../ai-assistant/services/ai-api.service';
-import { AppBriefPlayerComponent } from '../components/brief-player.component';
+import { AppBriefPlayerComponent, type BriefAuthor } from '../components/brief-player.component';
 import { AppFutureNavComponent } from '../components/future-nav.component';
 import { AppTimeSliderComponent } from '../components/time-slider.component';
 import type {
+  BriefDto,
   EmployeeRiskDto,
   ForesightDto,
   RiskLevel,
@@ -76,6 +77,10 @@ export class FuturePageComponent {
 
   protected readonly data = signal<ForesightDto | null>(null);
   protected readonly timeline = signal<TimelineDto | null>(null);
+  /** Brief written by Claude, prefetched after the page loads; until it arrives the rule-based brief is used. */
+  protected readonly aiBrief = signal<BriefDto | null>(null);
+  /** Who wrote the brief that is playing, shown in the player. */
+  protected readonly briefBy = signal<BriefAuthor | null>(null);
   /** Day picked on the time slider (0..90): tints the sky as you travel further. */
   protected readonly skyDay = signal(0);
   protected readonly loading = signal(true);
@@ -147,11 +152,16 @@ export class FuturePageComponent {
   protected load(): void {
     this.loading.set(true);
     this.failed.set(false);
+    this.aiBrief.set(null);
     this.api.foresight().subscribe({
       next: (d) => {
         this.data.set(d);
         this.filter.set(d.riskLevels.HIGH > 0 && d.scope !== 'SELF' ? 'HIGH' : 'ALL');
         this.loading.set(false);
+        this.api.brief().subscribe({
+          next: (b) => this.aiBrief.set(b),
+          error: () => this.aiBrief.set(null),
+        });
       },
       error: () => {
         this.loading.set(false);
@@ -167,7 +177,19 @@ export class FuturePageComponent {
   protected playBrief(): void {
     const d = this.data();
     if (!d) return;
-    this.voice.play([`${this.greeting()}, ${this.firstName()}.`, ...d.brief]);
+    const ai = this.aiBrief();
+    const g = ai?.grounding;
+    this.briefBy.set(
+      g?.engine === 'CLAUDE'
+        ? {
+            label: `Written by Claude from ${g.citedFactIds.length} facts`,
+            model: true,
+            title: `${g.model ?? 'Claude'}: every number comes from TalentFlow's own calculations`,
+          }
+        : { label: 'Rule-based brief', model: false, title: g?.fallbackReason ?? 'Written from templates' },
+    );
+    const sentences = ai?.sentences.length ? ai.sentences : d.brief;
+    this.voice.play([`${this.greeting()}, ${this.firstName()}.`, ...sentences]);
   }
 
   protected briefAction(): string | null {

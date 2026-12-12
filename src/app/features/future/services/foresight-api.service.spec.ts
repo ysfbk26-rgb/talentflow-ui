@@ -32,6 +32,16 @@ describe('ForesightApiService', () => {
     req.flush(MOCK_FORESIGHT);
   });
 
+  it('GET brief', () => {
+    service.brief().subscribe((b) => expect(b.grounding.engine).toBe('CLAUDE'));
+    const req = http.expectOne(`${base}/ai/foresight/brief`);
+    expect(req.request.method).toBe('GET');
+    req.flush({
+      sentences: ['One.'],
+      grounding: { engine: 'CLAUDE', model: 'm', facts: [], citedFactIds: [], unverifiedNumbers: [], fallbackReason: null },
+    });
+  });
+
   it('GET timeline', () => {
     service.timeline().subscribe((d) => expect(d.points.length).toBeGreaterThan(0));
     const req = http.expectOne(`${base}/ai/foresight/timeline`);
