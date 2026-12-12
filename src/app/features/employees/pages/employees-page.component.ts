@@ -1,6 +1,8 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
+import { AuthService } from '../../../core/auth/auth.service';
+import { RemindDialogComponent, RemindTarget } from '../components/remind-dialog.component';
 import { of } from 'rxjs';
 import {
   AppBadgeComponent,
@@ -30,6 +32,7 @@ import { EmployeesApiService } from '../services/employees-api.service';
     AppDataTableComponent,
     AppModalComponent,
     AppStatusPillComponent,
+    RemindDialogComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './employees-page.component.html',
@@ -37,6 +40,17 @@ import { EmployeesApiService } from '../services/employees-api.service';
 })
 export class EmployeesPageComponent {
   private readonly api = inject(EmployeesApiService);
+  private readonly auth = inject(AuthService);
+  protected readonly remindTarget = signal<RemindTarget | null>(null);
+  protected readonly isTraining = computed(() => this.auth.hasRole('TRAINING'));
+  protected readonly isManager = computed(() => this.auth.hasRole('MANAGER'));
+
+  /** MANAGER: direct reports only (not self); TRAINING: anyone. */
+  protected canRemind(e: EmployeeSummary): boolean {
+    if (this.isTraining()) return true;
+    const self = this.auth.user()?.employee?.id;
+    return this.isManager() && !!self && e.id !== self && e.manager?.id === self;
+  }
 
   protected readonly query = signal<EmployeeQuery>({ page: 0, size: 20 });
   protected readonly employees = rxResource({
@@ -70,6 +84,7 @@ export class EmployeesPageComponent {
     { key: 'jobTitle', header: 'Job title', hideBelow: 'md' },
     { key: 'manager', header: 'Manager', value: (e) => e.manager?.fullName, hideBelow: 'lg' },
     { key: 'active', header: 'Status' },
+    { key: 'actions', header: '', searchable: false, align: 'end' },
   ];
 
   protected onQueryChange(change: TableQuery): void {

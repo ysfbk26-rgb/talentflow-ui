@@ -101,6 +101,19 @@
     >
       Obligations
     </button>
+    @if (canExport()) {
+      <button
+        appButton
+        size="sm"
+        type="button"
+        role="tab"
+        [variant]="tab() === 'learning' ? 'primary' : 'ghost'"
+        [attr.aria-selected]="tab() === 'learning'"
+        (click)="setTab('learning')"
+      >
+        {{ isEmployeeRole() ? 'My learning & recommendations' : 'Assignments' }}
+      </button>
+    }
     <button
       appButton
       size="sm"
@@ -128,6 +141,9 @@
   </div>
 
   @switch (tab()) {
+    @case ('learning') {
+      <app-my-learning-panel [canAccept]="isEmployeeRole()" />
+    }
     @case ('obligations') {
       <app-data-table
         mode="server"
@@ -147,6 +163,18 @@
         (queryChange)="onQueryChange($event)"
       >
         <div table-actions class="filters">
+          @if (canExport()) {
+            <button
+              appButton
+              size="sm"
+              variant="secondary"
+              type="button"
+              [loading]="exporting()"
+              (click)="exportCsv()"
+            >
+              Export CSV
+            </button>
+          }
           <label class="sr-only" for="obligation-state">Compliance state</label>
           <select
             id="obligation-state"

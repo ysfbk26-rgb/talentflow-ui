@@ -187,6 +187,22 @@
         <ng-template appCell="subject" [appCellOf]="obligationRows()" let-o>
           <span class="cell-primary">{{ o.course?.title ?? o.certification?.name ?? '-' }}</span>
           <span class="cell-secondary">{{ o.sources.join(', ') }}</span>
+          @if (
+            isManager() && o.employee.id !== selfEmployeeId() && o.complianceStatus !== 'COMPLIANT'
+          ) {
+            <span class="cell-secondary">
+              {{ o.employee.fullName }} ·
+              <button
+                appButton
+                size="sm"
+                variant="ghost"
+                type="button"
+                (click)="remindTarget.set({ id: o.employee.id, fullName: o.employee.fullName })"
+              >
+                Send reminder
+              </button>
+            </span>
+          }
         </ng-template>
         <ng-template appCell="targetDate" [appCellOf]="obligationRows()" let-o>{{
           o.targetDate ?? '-'
@@ -285,3 +301,5 @@
     </div>
   </div>
 </div>
+
+<app-remind-dialog [target]="remindTarget()" (closed)="remindTarget.set(null)" />

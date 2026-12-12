@@ -59,6 +59,22 @@
     <ng-template appCell="active" [appCellOf]="rows()" let-employee>
       <app-status-pill [status]="employee.active ? 'ACTIVE' : 'INACTIVE'" />
     </ng-template>
+    <ng-template appCell="actions" [appCellOf]="rows()" let-employee>
+      @if (canRemind(employee)) {
+        <button
+          appButton
+          size="sm"
+          variant="ghost"
+          type="button"
+          (click)="
+            $event.stopPropagation();
+            remindTarget.set({ id: employee.id, fullName: employee.fullName })
+          "
+        >
+          Send reminder
+        </button>
+      }
+    </ng-template>
   </app-data-table>
 
   <app-modal
@@ -132,4 +148,6 @@
       Close
     </button>
   </app-modal>
+
+  <app-remind-dialog [target]="remindTarget()" (closed)="remindTarget.set(null)" />
 </div>

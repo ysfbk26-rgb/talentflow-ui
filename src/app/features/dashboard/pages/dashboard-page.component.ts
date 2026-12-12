@@ -1,4 +1,8 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  RemindDialogComponent,
+  RemindTarget,
+} from '../../employees/components/remind-dialog.component';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { map, of } from 'rxjs';
@@ -40,6 +44,7 @@ import { formatHours, formatRate } from '../../compliance/utils/kpi-format';
     AppIconComponent,
     AppKpiCardComponent,
     AppStatusPillComponent,
+    RemindDialogComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './dashboard-page.component.html',
@@ -55,6 +60,8 @@ export class DashboardPageComponent {
   protected readonly isOrgWide = computed(() => this.auth.hasRole('TRAINING', 'FINANCE'));
   protected readonly isManager = computed(() => this.auth.hasRole('MANAGER'));
   protected readonly isEmployee = computed(() => this.auth.hasRole('EMPLOYEE'));
+  protected readonly remindTarget = signal<RemindTarget | null>(null);
+  protected readonly selfEmployeeId = computed(() => this.auth.user()?.employee?.id ?? null);
 
   /** Live role-scoped KPIs from GET /kpis/overview (single KPI source of truth). */
   protected readonly overview = rxResource({ stream: () => this.complianceApi.kpiOverview() });
