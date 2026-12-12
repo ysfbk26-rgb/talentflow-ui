@@ -1,6 +1,8 @@
+import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
 import { authGuard, guestGuard } from './core/auth/auth.guard';
 import { roleGuard } from './core/auth/role.guard';
+import { FUTURE_PATH, FutureModeService } from './core/future/future-mode.service';
 import { AppShellComponent } from './core/layout/app-shell.component';
 import { APP_FEATURES as F } from './core/layout/navigation';
 
@@ -13,11 +15,23 @@ export const routes: Routes = [
       import('./features/auth/pages/login-page.component').then((m) => m.LoginPageComponent),
   },
   {
+    // Future mode: an AI-first, full-screen layout outside the classic shell. The classic pages are untouched.
+    path: 'future',
+    title: 'The future',
+    canActivate: [authGuard],
+    loadChildren: () => import('./features/future/future.routes').then((m) => m.FUTURE_ROUTES),
+  },
+  {
     path: '',
     component: AppShellComponent,
     canActivate: [authGuard],
     children: [
-      { path: '', pathMatch: 'full', redirectTo: F.dashboard.path },
+      {
+        path: '',
+        pathMatch: 'full',
+        // Lands in the future when that was the last choice; "Back to the present" resets it.
+        redirectTo: () => (inject(FutureModeService).prefersFuture() ? FUTURE_PATH : F.dashboard.path),
+      },
       {
         path: F.dashboard.path,
         canActivate: [roleGuard(F.dashboard.roles)],

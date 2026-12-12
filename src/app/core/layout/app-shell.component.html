@@ -48,6 +48,17 @@
       </button>
       <h1 class="title">{{ pageTitle() }}</h1>
       <div class="actions">
+        <button
+          type="button"
+          class="time-travel"
+          title="Travel to the future (Alt+Shift+F)"
+          aria-keyshortcuts="Alt+Shift+F"
+          (click)="travelToFuture()"
+        >
+          <span class="time-travel__glow" aria-hidden="true"></span>
+          <app-icon name="sparkles" [size]="16" />
+          <span class="time-travel__label">Travel to the future</span>
+        </button>
         <app-notification-bell />
         <button
           appButton

@@ -1,0 +1,243 @@
+<div class="future">
+  <div class="future__sky" aria-hidden="true">
+    <span class="orb orb--a"></span>
+    <span class="orb orb--b"></span>
+    <span class="orb orb--c"></span>
+    <span class="stars"></span>
+    <span class="horizon"></span>
+  </div>
+
+  <header class="bar">
+    <div class="bar__brand">
+      <span class="bar__mark" aria-hidden="true">TF</span>
+      <span class="bar__name">TalentFlow</span>
+      <span class="bar__mode"><span class="dot" aria-hidden="true"></span>Future mode</span>
+    </div>
+    <div class="bar__right">
+      @if (roleLabel()) {
+        <span class="chip">{{ roleLabel() }}</span>
+      }
+      <span class="bar__user">{{ auth.displayName() }}</span>
+      <button type="button" class="btn btn--ghost" (click)="back()" title="Back to the present (Alt+Shift+F)">
+        <app-icon name="arrow-left" [size]="16" />
+        <span>Back to the present</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="stage" id="main-content">
+    <p class="hello">
+      {{ greeting() }}, {{ firstName() }}.
+      @if (data(); as d) {
+        <span class="hello__asof">Reading data as of {{ d.referenceDate | date: 'd MMMM y' }}</span>
+      }
+    </p>
+
+    <!-- Next best action -->
+    <section class="nba" [attr.data-tone]="data()?.nextAction?.tone ?? 'neutral'" aria-live="polite">
+      <p class="eyebrow"><span class="pulse" aria-hidden="true"></span>Next best action</p>
+      @if (loading()) {
+        <div class="skeleton skeleton--title"></div>
+        <div class="skeleton skeleton--line"></div>
+        <p class="nba__reading">Reading the signals…</p>
+      } @else if (failed()) {
+        <h1 class="nba__headline">The future is a little foggy right now.</h1>
+        <p class="nba__detail">The forecast could not be loaded.</p>
+        <div class="nba__actions">
+          <button type="button" class="btn btn--primary" (click)="load()">Try again</button>
+        </div>
+      } @else if (data(); as d) {
+        <h1 class="nba__headline">{{ d.nextAction.headline }}</h1>
+        <p class="nba__detail">{{ d.nextAction.detail }}</p>
+        <div class="nba__actions">
+          @if (d.nextAction.actionKind !== 'NONE' && d.nextAction.actionLabel) {
+            @if (actResult(); as done) {
+              <span class="done"><app-icon name="check-circle" [size]="18" />{{ done }}</span>
+            } @else {
+              <button type="button" class="btn btn--primary btn--lg" [disabled]="acting()" (click)="doIt()">
+                <app-icon name="sparkles" [size]="18" />
+                <span>{{ acting() ? 'Working on it…' : 'Do it' }}</span>
+                <span class="btn__sub">{{ d.nextAction.actionLabel }}</span>
+              </button>
+            }
+          }
+          @if (d.nextAction.showLabel) {
+            <button type="button" class="btn btn--glass btn--lg" (click)="showMe()">
+              <app-icon name="search" [size]="18" />
+              <span>{{ d.nextAction.showLabel }}</span>
+            </button>
+          }
+        </div>
+      }
+    </section>
+
+    <!-- Ask anything -->
+    <section class="ask" aria-label="Ask anything">
+      <form class="ask__bar" (submit)="$event.preventDefault(); ask()">
+        <app-icon name="sparkles" [size]="20" />
+        <input
+          #askInput
+          type="text"
+          name="q"
+          autocomplete="off"
+          [value]="question()"
+          (input)="onQuestion($event)"
+          placeholder="Ask anything about learning, deadlines or your people…"
+          aria-label="Ask anything"
+        />
+        <button type="submit" class="ask__go" [disabled]="asking() || !question().trim()" aria-label="Ask">
+          @if (asking()) {
+            <span class="spinner" aria-hidden="true"></span>
+          } @else {
+            <app-icon name="arrow-up" [size]="18" />
+          }
+        </button>
+      </form>
+      @if (!answer()) {
+        <div class="ask__chips">
+          @for (p of prompts(); track p) {
+            <button type="button" class="chip chip--btn" (click)="ask(p)">{{ p }}</button>
+          }
+          <button type="button" class="chip chip--btn chip--warm" (click)="back()">Back to the present</button>
+        </div>
+      } @else {
+        @let a = answer()!;
+        <article class="answer" [class.answer--refused]="a.refused">
+          <header class="answer__head">
+            <span class="answer__q">{{ a.question }}</span>
+            <button type="button" class="answer__close" (click)="clearAnswer()" aria-label="Clear answer">
+              <app-icon name="x" [size]="16" />
+            </button>
+          </header>
+          <p class="answer__text">{{ a.answer }}</p>
+          @if (a.citations.length) {
+            <div class="answer__cites">
+              <span class="answer__label">Grounded in</span>
+              @for (c of a.citations.slice(0, 8); track $index) {
+                <span class="cite">{{ c.label ?? c.type }}@if (c.value) {<em>{{ c.value }}</em>}</span>
+              }
+            </div>
+          }
+        </article>
+      }
+    </section>
+
+    @if (data(); as d) {
+      <!-- Pulse -->
+      <section class="pulse-row" aria-label="Pulse">
+        <div class="tile tile--ring">
+          <svg viewBox="0 0 120 120" class="ring" aria-hidden="true">
+            <circle cx="60" cy="60" r="52" class="ring__track" />
+            <circle
+              cx="60"
+              cy="60"
+              r="52"
+              class="ring__value"
+              pathLength="100"
+              [attr.stroke-dasharray]="ring() * 100 + ' 100'"
+            />
+          </svg>
+          <div class="ring__label">
+            <strong>{{ d.pulse.complianceRate == null ? 'N/A' : (d.pulse.complianceRate | number: '1.0-0') + '%' }}</strong>
+            <small>{{ isSelf() ? 'your compliance' : 'compliant' }}</small>
+          </div>
+        </div>
+        <div class="tile">
+          <small>{{ isSelf() ? 'Open obligations' : 'Active people' }}</small>
+          <strong>{{ isSelf() ? (d.risks[0]?.openObligations ?? 0) : (d.pulse.activeHeadcount | number) }}</strong>
+          <span class="tile__hint">{{ d.pulse.compliant | number }} fully compliant</span>
+        </div>
+        <div class="tile tile--hot">
+          <small>Likely to miss</small>
+          <strong>{{ d.riskLevels.HIGH | number }}</strong>
+          <span class="tile__hint">within 90 days</span>
+        </div>
+        <div class="tile tile--late">
+          <small>Already overdue</small>
+          <strong>{{ d.riskLevels.OVERDUE | number }}</strong>
+          <span class="tile__hint">{{ d.pulse.atRisk | number }} at risk today</span>
+        </div>
+        <div class="tile">
+          <small>Avg learning hours</small>
+          <strong>{{ d.pulse.averageHours == null ? 'N/A' : (d.pulse.averageHours | number: '1.1-1') }}</strong>
+          <span class="tile__hint">{{ d.pulse.observedHours ?? 0 | number: '1.0-0' }} h observed</span>
+        </div>
+      </section>
+
+      <!-- Forecast -->
+      <section class="forecast" id="forecast" #forecast [class.forecast--flash]="highlight()">
+        <header class="forecast__head">
+          <div>
+            <h2>{{ isSelf() ? 'Your forecast' : 'Who is likely to miss a deadline' }}</h2>
+            <p>Predicted from each deadline, the work still to do and the last learning activity.</p>
+          </div>
+          @if (filters().length > 1) {
+            <div class="seg" role="tablist" aria-label="Filter the forecast">
+              @for (f of filters(); track f.key) {
+                <button
+                  type="button"
+                  role="tab"
+                  class="seg__btn"
+                  [class.seg__btn--on]="filter() === f.key"
+                  [attr.aria-selected]="filter() === f.key"
+                  (click)="setFilter(f.key)"
+                >
+                  {{ f.label }} <span class="seg__n">{{ f.count | number }}</span>
+                </button>
+              }
+            </div>
+          }
+        </header>
+
+        @if (!filtered().length) {
+          <div class="empty">
+            <app-icon name="check-circle" [size]="28" />
+            <p>Nothing on the horizon. Every open obligation looks on track.</p>
+          </div>
+        } @else {
+          <ul class="risks">
+            @for (r of visible(); track r.employeeId; let i = $index) {
+              <li class="risk" [attr.data-level]="r.level" [style.--i]="i">
+                <div class="score" [attr.aria-label]="'Risk score ' + r.score + ' out of 100'">
+                  <svg viewBox="0 0 44 44" aria-hidden="true">
+                    <circle cx="22" cy="22" r="18" class="score__track" />
+                    <circle cx="22" cy="22" r="18" class="score__value" pathLength="100" [attr.stroke-dasharray]="dash(r.score)" />
+                  </svg>
+                  <span>{{ r.score }}</span>
+                </div>
+                <div class="risk__body">
+                  <div class="risk__top">
+                    <span class="avatar" aria-hidden="true">{{ initials(r.fullName) }}</span>
+                    <div class="risk__who">
+                      <strong>{{ r.fullName }}</strong>
+                      <small>{{ r.businessUnit ?? 'No business unit' }}</small>
+                    </div>
+                    <span class="level">{{ levelLabels[r.level] }}</span>
+                  </div>
+                  <p class="risk__driver">
+                    <span class="risk__course">{{ short(r.driver.title) }}</span>
+                    <span class="risk__meta">{{ r.driver.source }} · {{ dueText(r) }}</span>
+                  </p>
+                  <ul class="reasons">
+                    @for (why of r.reasons.slice(1); track $index) {
+                      <li>{{ why }}</li>
+                    }
+                  </ul>
+                </div>
+              </li>
+            }
+          </ul>
+          @if (filtered().length > visible().length) {
+            <div class="more">
+              <button type="button" class="btn btn--glass" (click)="more()">
+                Show {{ filtered().length - visible().length > 12 ? 12 : filtered().length - visible().length }} more
+                <span class="btn__sub">of {{ filtered().length | number }}</span>
+              </button>
+            </div>
+          }
+        }
+        <p class="method"><app-icon name="info" [size]="14" />{{ d.method }}</p>
+      </section>
+    }
+  </main>
+</div>

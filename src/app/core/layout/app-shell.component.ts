@@ -16,6 +16,7 @@ import { AppButtonComponent } from '../../shared/ui/button/button.component';
 import { AppIconComponent } from '../../shared/ui/icon/icon.component';
 import { ROLE_LABELS } from '../auth/auth.models';
 import { AuthService } from '../auth/auth.service';
+import { FutureModeService } from '../future/future-mode.service';
 import { BrowserStorage } from '../storage/browser-storage.service';
 import { STORAGE_KEYS } from '../storage/storage-keys';
 import { ThemeService } from '../theme/theme.service';
@@ -43,6 +44,7 @@ export class AppShellComponent {
   protected readonly auth = inject(AuthService);
   protected readonly theme = inject(ThemeService);
   private readonly router = inject(Router);
+  private readonly future = inject(FutureModeService);
   private readonly storage = inject(BrowserStorage);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
 
@@ -100,6 +102,10 @@ export class AppShellComponent {
     const next = !this.collapsed();
     this.collapsed.set(next);
     this.storage.set(STORAGE_KEYS.sidebarCollapsed, String(next));
+  }
+
+  protected travelToFuture(): void {
+    void this.future.travel('future');
   }
 
   protected logout(): void {

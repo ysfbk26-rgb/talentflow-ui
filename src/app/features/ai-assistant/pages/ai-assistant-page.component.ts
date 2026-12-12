@@ -1,6 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { AuthService } from '../../../core/auth/auth.service';
+import { FutureModeService } from '../../../core/future/future-mode.service';
 import {
   AppBadgeComponent,
   AppButtonComponent,
@@ -23,6 +24,7 @@ export class AiAssistantPageComponent {
   private readonly api = inject(AiApiService);
   private readonly toasts = inject(ToastService);
   private readonly auth = inject(AuthService);
+  private readonly future = inject(FutureModeService);
 
   protected readonly draft = signal('');
   protected readonly asking = signal(false);
@@ -53,6 +55,10 @@ export class AiAssistantPageComponent {
   protected ask(question = this.draft()): void {
     const q = question.trim();
     if (!q || this.asking()) {
+      return;
+    }
+    if (this.future.handlePhrase(q)) {
+      this.draft.set('');
       return;
     }
     this.asking.set(true);

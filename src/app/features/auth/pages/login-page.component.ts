@@ -73,6 +73,6 @@ export class LoginPageComponent {
   /** Only same-app paths, to avoid open redirects. */
   private safeReturnUrl(): string {
     const url = this.returnUrl();
-    return url && url.startsWith('/') && !url.startsWith('//') ? url : '/dashboard';
+    return url && url.startsWith('/') && !url.startsWith('//') ? url : '/';
   }
 }

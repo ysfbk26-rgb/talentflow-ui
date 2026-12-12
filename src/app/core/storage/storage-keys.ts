@@ -6,4 +6,5 @@ export const STORAGE_KEYS = {
   theme: 'tf.theme',
   session: 'tf.session',
   sidebarCollapsed: 'tf.sidebar-collapsed',
+  timeMode: 'tf.time-mode',
 } as const;
