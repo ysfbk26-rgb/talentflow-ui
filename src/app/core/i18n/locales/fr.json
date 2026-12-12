@@ -198,9 +198,8 @@
     "signInAs": "Se connecter en tant que",
     "submit": "Se connecter",
     "failed": "Échec de la connexion. Veuillez réessayer.",
-    "demoTitle": "Comptes de démonstration",
-    "demoHint": "Le mot de passe est le DEMO_PASSWORD de l'API (valeur dev par défaut {{password}}).",
-    "demoHintShared": "Choisissez un compte, puis saisissez le mot de passe de démonstration qui vous a été communiqué."
+    "demoTitle": "Comptes de démonstration (dev)",
+    "demoHint": "Le mot de passe est le DEMO_PASSWORD de l'API (valeur dev par défaut {{password}})."
   },
   "errors": {
     "api": {

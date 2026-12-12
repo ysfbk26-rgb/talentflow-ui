@@ -111,11 +111,11 @@
         </button>
       </form>
 
-      @if (demoAccounts().length) {
+      @if (demoAccounts.length) {
         <div class="demo">
           <p class="demo-title"><app-icon name="sparkles" [size]="14" /> {{ 'login.demoTitle' | t }}</p>
           <div class="cluster">
-            @for (account of demoAccounts(); track account.email) {
+            @for (account of demoAccounts; track account.email) {
               @for (role of account.roles; track role) {
                 <button type="button" class="demo-chip" (click)="fillDemo(account, role)">
                   <strong>{{ account.name }}</strong>{{ ('roles.' + role) | t }}
@@ -124,11 +124,7 @@
             }
           </div>
           <p class="field__hint">
-            @if (devDemo) {
-              {{ 'login.demoHint' | t: { password: 'ChangeMe-dev-only' } }}
-            } @else {
-              {{ 'login.demoHintShared' | t }}
-            }
+            {{ 'login.demoHint' | t: { password: 'ChangeMe-dev-only' } }}
           </p>
         </div>
       }

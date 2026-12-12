@@ -198,9 +198,8 @@
     "signInAs": "Sign in as",
     "submit": "Sign in",
     "failed": "Sign-in failed. Please try again.",
-    "demoTitle": "Demo accounts",
-    "demoHint": "Password is the API's DEMO_PASSWORD (dev default {{password}}).",
-    "demoHintShared": "Pick an account, then enter the demo password you were given."
+    "demoTitle": "Dev demo accounts",
+    "demoHint": "Password is the API's DEMO_PASSWORD (dev default {{password}})."
   },
   "errors": {
     "api": {

@@ -198,9 +198,8 @@
     "signInAs": "Accedi come",
     "submit": "Accedi",
     "failed": "Accesso non riuscito. Riprova.",
-    "demoTitle": "Account demo",
-    "demoHint": "La password è la DEMO_PASSWORD dell'API (valore dev predefinito {{password}}).",
-    "demoHintShared": "Scegli un account, poi inserisci la password demo che ti è stata fornita."
+    "demoTitle": "Account demo (dev)",
+    "demoHint": "La password è la DEMO_PASSWORD dell'API (valore dev predefinito {{password}})."
   },
   "errors": {
     "api": {
