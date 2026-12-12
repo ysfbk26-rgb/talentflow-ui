@@ -40,102 +40,114 @@ const ROW: CertificationDto = {
   createdAt: '2026-01-01T00:00:00Z',
 };
 
-type Wide = Record<string, unknown>;
+const AUTH_STUB = {
+  hasRole: (...roles: string[]) => roles.length === 0 || roles.includes('TRAINING'),
+  user: () => ({ employee: { id: 'e1', fullName: 'Ada Lovelace' }, email: 'ada@example.invalid' }),
+  isAuthenticated: () => true,
+  activeRole: () => 'TRAINING',
+};
 
 async function settle(fixture: { detectChanges: () => void }): Promise<void> {
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 4; i++) {
     fixture.detectChanges();
-    await new Promise((r) => setTimeout(r, 0));
+    await new Promise((r) => setTimeout(r));
   }
 }
 
+function call(cmp: unknown, method: string, ...args: unknown[]): unknown {
+  return (cmp as Record<string, (...a: unknown[]) => unknown>)[method](...args);
+}
+
+function sigSet(cmp: unknown, name: string, value: unknown): void {
+  (cmp as Record<string, { set: (v: unknown) => void }>)[name].set(value);
+}
+
+const isGetCertList = (r: { method: string; url: string }) =>
+  r.method === 'GET' && /\/certifications(\?|$)/.test(r.url);
+
 describe('CertificationsPageComponent', () => {
+  let http: HttpTestingController;
+
   beforeEach(() => {
     localStorage.setItem('talentflow.locale', 'en');
+    HTMLDialogElement.prototype.showModal = vi.fn();
+    HTMLDialogElement.prototype.close = vi.fn();
+    TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
         provideHttpClient(),
         provideHttpClientTesting(),
-        {
-          provide: AuthService,
-          useValue: {
-            hasRole: (...roles: readonly string[]) =>
-              roles.length === 0 || roles.includes('TRAINING'),
-            user: () => ({ employee: { id: 'e1', fullName: 'Ada Lovelace' }, email: 'ada@example.invalid' }),
-            isAuthenticated: () => true,
-            activeRole: () => 'TRAINING',
-          },
-        },
+        { provide: AuthService, useValue: AUTH_STUB },
       ],
     });
+    http = TestBed.inject(HttpTestingController);
   });
 
-  it('loads certifications and handles filters', async () => {
+  async function createAndFlushInitial(content: CertificationDto[] = []) {
     const fixture = TestBed.createComponent(CertificationsPageComponent);
-    const http = TestBed.inject(HttpTestingController);
-    const cmp = fixture.componentInstance as unknown as Wide;
     await settle(fixture);
-    http.expectOne((r) => r.url.endsWith('/certifications')).flush(PAGE);
+    http
+      .expectOne((r) => isGetCertList(r))
+      .flush({ ...PAGE, content });
     await settle(fixture);
+    return { fixture, cmp: fixture.componentInstance };
+  }
 
-    cmp['onStateFilter']({ target: { value: 'PENDING' } } as Event);
+  it('loads certifications and handles filters', async () => {
+    const { fixture, cmp } = await createAndFlushInitial();
+    call(cmp, 'onStateFilter', { target: { value: 'PENDING' } } as unknown as Event);
     await settle(fixture);
-    http.expectOne((r) => r.url.endsWith('/certifications')).flush(PAGE);
-
-    cmp['onRelevantFilter']({ target: { value: 'true' } } as Event);
+    http.expectOne((r) => isGetCertList(r)).flush(PAGE);
+    call(cmp, 'onRelevantFilter', { target: { value: 'true' } } as unknown as Event);
     await settle(fixture);
-    http.expectOne((r) => r.url.endsWith('/certifications')).flush(PAGE);
+    http.expectOne((r) => isGetCertList(r)).flush(PAGE);
     http.verify();
   });
 
   it('registers, validates, and rejects certifications', async () => {
-    const fixture = TestBed.createComponent(CertificationsPageComponent);
-    const http = TestBed.inject(HttpTestingController);
-    const cmp = fixture.componentInstance as unknown as Wide;
-    await settle(fixture);
-    http.expectOne((r) => r.url.endsWith('/certifications')).flush({ ...PAGE, content: [ROW] });
-    await settle(fixture);
+    const { fixture, cmp } = await createAndFlushInitial([ROW]);
 
-    cmp['open'](ROW);
+    call(cmp, 'open', ROW);
     await settle(fixture);
     http.expectOne((r) => r.url.endsWith('/certifications/cert1')).flush({ ...ROW, renewals: [] });
+    sigSet(cmp, 'selectedId', null);
 
-    cmp['validate'](ROW);
+    call(cmp, 'validate', ROW);
     http
       .expectOne((r) => r.method === 'POST' && r.url.endsWith('/certifications/cert1/validate'))
       .flush({ ...ROW, validationState: 'VALIDATED' });
     await settle(fixture);
-    http.expectOne((r) => r.url.endsWith('/certifications')).flush(PAGE);
+    http.expectOne((r) => isGetCertList(r)).flush(PAGE);
 
-    cmp['rejectReason'].set('Invalid');
-    cmp['reject'](ROW);
+    sigSet(cmp, 'rejectReason', 'Invalid');
+    call(cmp, 'reject', ROW);
     http
       .expectOne((r) => r.method === 'POST' && r.url.endsWith('/certifications/cert1/reject'))
       .flush({ ...ROW, validationState: 'REJECTED' });
     await settle(fixture);
-    http.expectOne((r) => r.url.endsWith('/certifications')).flush(PAGE);
+    http.expectOne((r) => isGetCertList(r)).flush(PAGE);
 
-    cmp['openNew'](ROW);
-    cmp['patch']('name', { target: { value: 'AWS Pro' } } as Event);
-    cmp['patch']('issuer', { target: { value: 'Amazon' } } as Event);
-    cmp['patch']('obtainedDate', { target: { value: '2025-06-01' } } as Event);
-    cmp['patch']('expiryDate', { target: { value: '2028-06-01' } } as Event);
-    cmp['patch']('evidenceReference', { target: { value: 'REF-2' } } as Event);
-    cmp['submit']();
+    call(cmp, 'openNew', ROW);
+    call(cmp, 'patch', 'name', { target: { value: 'AWS Pro' } } as unknown as Event);
+    call(cmp, 'patch', 'issuer', { target: { value: 'Amazon' } } as unknown as Event);
+    call(cmp, 'patch', 'obtainedDate', { target: { value: '2025-06-01' } } as unknown as Event);
+    call(cmp, 'patch', 'expiryDate', { target: { value: '2028-06-01' } } as unknown as Event);
+    call(cmp, 'patch', 'evidenceReference', { target: { value: 'REF-2' } } as unknown as Event);
+    call(cmp, 'submit');
     http
       .expectOne((r) => r.method === 'POST' && r.url.endsWith('/certifications'))
       .flush({ ...ROW, linkedRequestId: 'r1' });
     await settle(fixture);
-    http.expectOne((r) => r.url.endsWith('/certifications')).flush(PAGE);
+    http.expectOne((r) => isGetCertList(r)).flush(PAGE);
 
-    cmp['openNew']();
-    cmp['patch']('name', { target: { value: 'X' } } as Event);
-    cmp['patch']('issuer', { target: { value: 'Y' } } as Event);
-    cmp['patch']('obtainedDate', { target: { value: '2025-01-01' } } as Event);
-    cmp['patch']('expiryDate', { target: { value: '2026-01-01' } } as Event);
-    cmp['patch']('evidenceReference', { target: { value: 'Z' } } as Event);
-    cmp['submit']();
+    call(cmp, 'openNew');
+    call(cmp, 'patch', 'name', { target: { value: 'X' } } as unknown as Event);
+    call(cmp, 'patch', 'issuer', { target: { value: 'Y' } } as unknown as Event);
+    call(cmp, 'patch', 'obtainedDate', { target: { value: '2025-01-01' } } as unknown as Event);
+    call(cmp, 'patch', 'expiryDate', { target: { value: '2026-01-01' } } as unknown as Event);
+    call(cmp, 'patch', 'evidenceReference', { target: { value: 'Z' } } as unknown as Event);
+    call(cmp, 'submit');
     http
       .expectOne((r) => r.method === 'POST' && r.url.endsWith('/certifications'))
       .flush({ title: 'Invalid', detail: 'Bad dates', status: 400 }, { status: 400, statusText: 'Bad Request' });

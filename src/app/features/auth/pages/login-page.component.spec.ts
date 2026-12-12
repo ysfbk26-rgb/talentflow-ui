@@ -9,13 +9,26 @@ import { APP_ENVIRONMENT } from '../../../core/config/api.config';
 import { DEMO_ACCOUNTS } from '../demo-accounts';
 import { LoginPageComponent } from './login-page.component';
 
-type Wide = Record<string, unknown>;
+function call(cmp: unknown, method: string, ...args: unknown[]): unknown {
+  return (cmp as Record<string, (...a: unknown[]) => unknown>)[method](...args);
+}
+
+function form(cmp: unknown): {
+  patchValue: (v: unknown) => void;
+  touched: boolean;
+} {
+  return (cmp as Record<string, unknown>)['form'] as {
+    patchValue: (v: unknown) => void;
+    touched: boolean;
+  };
+}
 
 describe('LoginPageComponent', () => {
   let login: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
     localStorage.setItem('talentflow.locale', 'en');
+    TestBed.resetTestingModule();
     login = vi.fn(() =>
       of({ employee: { id: 'e1', fullName: 'Ada Lovelace' }, email: 'ada@example.invalid' }),
     );
@@ -27,7 +40,11 @@ describe('LoginPageComponent', () => {
         { provide: AuthService, useValue: { login } },
         {
           provide: APP_ENVIRONMENT,
-          useValue: { production: false, apiBaseUrl: 'http://localhost/api/v1', showDemoAccounts: true },
+          useValue: {
+            production: false,
+            apiBaseUrl: 'http://localhost/api/v1',
+            showDemoAccounts: true,
+          },
         },
       ],
     });
@@ -35,11 +52,15 @@ describe('LoginPageComponent', () => {
 
   it('shows demo accounts and fills the form', () => {
     const fixture = TestBed.createComponent(LoginPageComponent);
-    const cmp = fixture.componentInstance as unknown as Wide;
+    const cmp = fixture.componentInstance;
     fixture.detectChanges();
-    expect((cmp['demoAccounts'] as unknown[]).length).toBe(DEMO_ACCOUNTS.length);
-    cmp['fillDemo'](DEMO_ACCOUNTS[0], 'EMPLOYEE');
-    expect(cmp['form'].value.email).toBe(DEMO_ACCOUNTS[0].email);
+    expect((cmp as unknown as { demoAccounts: unknown[] }).demoAccounts.length).toBe(
+      DEMO_ACCOUNTS.length,
+    );
+    call(cmp, 'fillDemo', DEMO_ACCOUNTS[0], 'EMPLOYEE');
+    expect((form(cmp) as unknown as { value: { email: string } }).value.email).toBe(
+      DEMO_ACCOUNTS[0].email,
+    );
   });
 
   it('submits a valid login and navigates to a safe return URL', async () => {
@@ -47,13 +68,13 @@ describe('LoginPageComponent', () => {
     fixture.componentRef.setInput('returnUrl', '/dashboard');
     const router = TestBed.inject(Router);
     vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
-    const cmp = fixture.componentInstance as unknown as Wide;
-    cmp['form'].patchValue({
+    const cmp = fixture.componentInstance;
+    form(cmp).patchValue({
       email: 'ada@example.invalid',
       password: 'secret',
       role: 'TRAINING',
     });
-    cmp['submit']();
+    call(cmp, 'submit');
     await fixture.whenStable();
     expect(login).toHaveBeenCalled();
     expect(router.navigateByUrl).toHaveBeenCalledWith('/dashboard');
@@ -61,30 +82,30 @@ describe('LoginPageComponent', () => {
 
   it('rejects invalid forms and shows API errors', async () => {
     const fixture = TestBed.createComponent(LoginPageComponent);
-    const cmp = fixture.componentInstance as unknown as Wide;
-    cmp['submit']();
-    expect(cmp['form'].touched).toBe(true);
+    const cmp = fixture.componentInstance;
+    call(cmp, 'submit');
+    expect(form(cmp).touched).toBe(true);
 
     login.mockReturnValue(
       throwError(() => new ApiError(401, 'Unauthorized', 'Bad credentials', null)),
     );
-    cmp['form'].patchValue({
+    form(cmp).patchValue({
       email: 'ada@example.invalid',
       password: 'wrong',
       role: 'TRAINING',
     });
-    cmp['submit']();
+    call(cmp, 'submit');
     await fixture.whenStable();
-    expect(cmp['errorMessage']()).toBe('Bad credentials');
+    expect(call(cmp, 'errorMessage')).toBe('Bad credentials');
 
     login.mockReturnValue(throwError(() => new Error('network')));
-    cmp['submit']();
+    call(cmp, 'submit');
     await fixture.whenStable();
-    expect(cmp['errorMessage']()).toContain('Sign-in failed. Please try again.');
+    expect(String(call(cmp, 'errorMessage'))).toContain('Sign-in failed. Please try again.');
 
     fixture.componentRef.setInput('reason', 'expired');
     fixture.detectChanges();
-    expect(cmp['sessionExpired']()).toBe(true);
-    expect(cmp['showError']('email')).toBe(false);
+    expect(call(cmp, 'sessionExpired')).toBe(true);
+    expect(call(cmp, 'showError', 'email')).toBe(false);
   });
 });

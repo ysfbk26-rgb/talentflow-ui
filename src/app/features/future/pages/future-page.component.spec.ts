@@ -78,15 +78,20 @@ describe('FuturePageComponent', () => {
     return { fixture, cmp };
   }
 
-  it('loads foresight and timeline', async () => {
-    const { fixture, cmp } = await createLoaded();
-    const sig = fixture.componentInstance as unknown as FutureSignals;
-    expect(sig.data()).toBeTruthy();
-    cmp.load();
-    http.expectOne((r) => r.url.includes('/ai/foresight') && !r.url.includes('timeline'));
-    http.expectOne((r) => r.url.includes('/ai/foresight/timeline'));
-    http.verify();
-  });
+  it(
+    'loads foresight and timeline',
+    async () => {
+      const { fixture, cmp } = await createLoaded();
+      const sig = fixture.componentInstance as unknown as FutureSignals;
+      expect(sig.data()).toBeTruthy();
+      cmp.load();
+      http.expectOne((r) => r.url.includes('/ai/foresight') && !r.url.includes('timeline')).flush(MOCK_FORESIGHT);
+      http.expectOne((r) => r.url.includes('/ai/foresight/timeline')).flush(MOCK_TIMELINE);
+      await settle(fixture);
+      http.verify();
+    },
+    15_000,
+  );
 
   it('plays the brief and formats helper text', async () => {
     const { cmp } = await createLoaded();

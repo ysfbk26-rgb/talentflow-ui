@@ -1,23 +1,15 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import type { AiAnswerDto } from '../models/ai.models';
 import { VoiceChatService } from '../services/voice-chat.service';
 import { HowIKnowComponent } from './how-i-know.component';
 
-function stubSpeech(): void {
-  vi.stubGlobal('speechSynthesis', {
-    getVoices: vi.fn(() => [{ name: 'Test', lang: 'en-GB' }]),
-    speak: vi.fn(),
-    cancel: vi.fn(),
-    addEventListener: vi.fn(),
-  });
-  vi.stubGlobal(
-    'SpeechSynthesisUtterance',
-    class {
-      onstart: (() => void) | null = null;
-      onend: (() => void) | null = null;
-      onerror: (() => void) | null = null;
-    },
-  );
+function call(cmp: unknown, method: string, ...args: unknown[]): unknown {
+  return (cmp as Record<string, (...a: unknown[]) => unknown>)[method](...args);
+}
+
+function sigSet(cmp: unknown, name: string, value: unknown): void {
+  (cmp as Record<string, { set: (v: unknown) => void }>)[name].set(value);
 }
 
 const MODEL_ANSWER: AiAnswerDto = {
@@ -57,43 +49,54 @@ const RULES_ANSWER: AiAnswerDto = {
   },
 };
 
-type Wide = Record<string, unknown>;
-
 describe('HowIKnowComponent', () => {
+  const voiceStub = {
+    canSpeak: true,
+    speaking: signal(false),
+    speakingText: signal<string | null>(null),
+    speak: vi.fn(() => Promise.resolve()),
+    stopSpeaking: vi.fn(),
+  };
+
   beforeEach(() => {
     localStorage.setItem('talentflow.locale', 'en');
-    stubSpeech();
-    TestBed.configureTestingModule({ imports: [HowIKnowComponent] });
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [HowIKnowComponent],
+      providers: [{ provide: VoiceChatService, useValue: voiceStub }],
+    });
   });
 
-  it('shows model grounding, sorted facts, and read aloud', async () => {
+  it('shows model grounding, sorted facts, and read aloud', () => {
     const fixture = TestBed.createComponent(HowIKnowComponent);
-    const cmp = fixture.componentInstance as unknown as Wide;
+    const cmp = fixture.componentInstance;
     fixture.componentRef.setInput('answer', MODEL_ANSWER);
     fixture.detectChanges();
-    expect(cmp['isModel']()).toBe(true);
-    expect(cmp['sortedFacts']()[0].id).toBe('F1');
-    cmp['open'].set(true);
+    expect(call(cmp, 'isModel')).toBe(true);
+    expect((call(cmp, 'sortedFacts') as { id: string }[])[0].id).toBe('F1');
+    sigSet(cmp, 'open', true);
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('cited');
 
-    const voice = TestBed.inject(VoiceChatService);
-    cmp['toggleRead']();
-    await Promise.resolve();
-    expect(voice.speaking()).toBe(true);
-    cmp['toggleRead']();
-    expect(cmp['typeLabel']({ type: 'LEARNING_PATH' } as never)).toBe('learning path');
+    call(cmp, 'toggleRead');
+    expect(voiceStub.speak).toHaveBeenCalledWith(MODEL_ANSWER.answer);
+    voiceStub.speakingText.set(MODEL_ANSWER.answer);
+    voiceStub.speaking.set(true);
+    call(cmp, 'toggleRead');
+    expect(voiceStub.stopSpeaking).toHaveBeenCalled();
+    expect(call(cmp, 'typeLabel', { type: 'LEARNING_PATH' })).toBe('learning path');
   });
 
   it('explains rule-based fallback reasons', () => {
     const fixture = TestBed.createComponent(HowIKnowComponent);
-    const cmp = fixture.componentInstance as unknown as Wide;
+    const cmp = fixture.componentInstance;
     fixture.componentRef.setInput('answer', RULES_ANSWER);
     fixture.detectChanges();
-    expect(cmp['isModel']()).toBe(false);
-    expect(cmp['reason']('no ANTHROPIC_API_KEY configured')).toContain('API key');
-    expect(cmp['reason']('provider off')).toBe('provider off');
-    cmp['open'].set(true);
+    expect(call(cmp, 'isModel')).toBe(false);
+    expect(call(cmp, 'reason', 'no ANTHROPIC_API_KEY configured')).toContain('API key');
+    expect(call(cmp, 'reason', 'provider off')).toBe('the AI provider is switched off');
+    expect(call(cmp, 'reason', 'unknown detail')).toBe('unknown detail');
+    sigSet(cmp, 'open', true);
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('rule-based');
   });

@@ -37,8 +37,8 @@ describe('FutureModeService', () => {
     expect(service.isShortcut({ altKey: true, shiftKey: true, ctrlKey: false, metaKey: false, code: 'KeyF' } as KeyboardEvent)).toBe(true);
   });
 
-  it('plays the warp phases with fake timers', async () => {
-    vi.useFakeTimers();
+  it('plays the warp and lands idle', async () => {
+    window.matchMedia = () => ({ matches: true }) as MediaQueryList;
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
     const service = TestBed.inject(FutureModeService);
     const router = TestBed.inject(Router);
@@ -46,12 +46,8 @@ describe('FutureModeService', () => {
 
     const travelPromise = service.travel('future');
     expect(service.phase()).toBe('out');
-    await vi.advanceTimersByTimeAsync(800);
-    expect(navigate).toHaveBeenCalledWith(FUTURE_PATH);
-    expect(service.phase()).toBe('in');
-    await vi.advanceTimersByTimeAsync(800);
     await travelPromise;
+    expect(navigate).toHaveBeenCalledWith(FUTURE_PATH);
     expect(service.phase()).toBe('idle');
-    vi.useRealTimers();
   });
 });

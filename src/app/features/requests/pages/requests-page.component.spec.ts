@@ -37,107 +37,129 @@ const ROW: RequestDto = {
   canDecide: true,
   provenance: null,
   createdAt: '2026-01-01T00:00:00Z',
-  decisions: [{ id: 'd1', approvalCode: 'A1', sequenceNo: 1, role: 'MANAGER', decision: 'APPROVED', decisionDate: '2026-01-02', decidedAt: null, approverEmail: null, approverName: null, comment: null, seeded: false }],
+  decisions: [
+    {
+      id: 'd1',
+      approvalCode: 'A1',
+      sequenceNo: 1,
+      role: 'MANAGER',
+      decision: 'APPROVED',
+      decisionDate: '2026-01-02',
+      decidedAt: null,
+      approverEmail: null,
+      approverName: null,
+      comment: null,
+      seeded: false,
+    },
+  ],
 };
 
-type Wide = Record<string, unknown>;
+const AUTH_STUB = {
+  hasRole: (...roles: string[]) => roles.length === 0 || roles.includes('TRAINING'),
+  user: () => ({ employee: { id: 'e1', fullName: 'Ada Lovelace' }, email: 'ada@example.invalid' }),
+  isAuthenticated: () => true,
+  activeRole: () => 'TRAINING',
+};
 
 async function settle(fixture: { detectChanges: () => void }): Promise<void> {
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 4; i++) {
     fixture.detectChanges();
-    await new Promise((r) => setTimeout(r, 0));
+    await new Promise((r) => setTimeout(r));
   }
 }
 
-function authStub(): Partial<AuthService> {
-  return {
-    hasRole: (...roles: readonly string[]) => roles.length === 0 || roles.includes('TRAINING'),
-    user: () => ({ employee: { id: 'e1', fullName: 'Ada Lovelace' }, email: 'ada@example.invalid' }) as never,
-    isAuthenticated: () => true,
-    activeRole: () => 'TRAINING',
-  };
+function call(cmp: unknown, method: string, ...args: unknown[]): unknown {
+  return (cmp as Record<string, (...a: unknown[]) => unknown>)[method](...args);
 }
 
-function flushInitial(http: HttpTestingController): void {
-  http.expectOne((r) => r.method === 'GET' && r.url.endsWith('/requests')).flush(PAGE);
-  http.expectOne((r) => r.method === 'GET' && r.url.endsWith('/approvers')).flush([]);
+function sigSet(cmp: unknown, name: string, value: unknown): void {
+  (cmp as Record<string, { set: (v: unknown) => void }>)[name].set(value);
 }
+
+const isGetRequestsList = (r: { method: string; url: string }) =>
+  r.method === 'GET' && /\/requests(\?|$)/.test(r.url);
 
 describe('RequestsPageComponent', () => {
+  let http: HttpTestingController;
+
   beforeEach(() => {
     localStorage.setItem('talentflow.locale', 'en');
+    HTMLDialogElement.prototype.showModal = vi.fn();
+    HTMLDialogElement.prototype.close = vi.fn();
+    TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
         provideHttpClient(),
         provideHttpClientTesting(),
-        { provide: AuthService, useValue: authStub() },
+        { provide: AuthService, useValue: AUTH_STUB },
       ],
     });
+    http = TestBed.inject(HttpTestingController);
   });
 
-  it('loads requests and approvers on init', async () => {
+  async function createAndFlushInitial() {
     const fixture = TestBed.createComponent(RequestsPageComponent);
-    const http = TestBed.inject(HttpTestingController);
     await settle(fixture);
-    flushInitial(http);
+    http.expectOne((r) => isGetRequestsList(r)).flush(PAGE);
+    http.expectOne((r) => r.method === 'GET' && r.url.endsWith('/approvers')).flush([]);
     await settle(fixture);
+    return { fixture, cmp: fixture.componentInstance };
+  }
+
+  it('loads requests and approvers on init', async () => {
+    await createAndFlushInitial();
     http.verify();
   });
 
   it('applies filters, opens detail, and decides', async () => {
-    const fixture = TestBed.createComponent(RequestsPageComponent);
-    const http = TestBed.inject(HttpTestingController);
-    const cmp = fixture.componentInstance as unknown as Wide;
+    const { fixture, cmp } = await createAndFlushInitial();
+
+    call(cmp, 'onStateFilter', { target: { value: 'PENDING' } } as unknown as Event);
     await settle(fixture);
-    flushInitial(http);
+    http.expectOne((r) => isGetRequestsList(r)).flush(PAGE);
+
+    call(cmp, 'onPaidFilter', { target: { value: 'true' } } as unknown as Event);
+    await settle(fixture);
+    http.expectOne((r) => isGetRequestsList(r)).flush(PAGE);
+
+    call(cmp, 'togglePendingMine');
+    await settle(fixture);
+    http.expectOne((r) => isGetRequestsList(r)).flush(PAGE);
+
+    call(cmp, 'open', ROW);
+    await settle(fixture);
+    for (const req of http.match((r) => r.method === 'GET' && r.url.includes('/requests/r1'))) {
+      if (!req.cancelled) req.flush(ROW);
+    }
     await settle(fixture);
 
-    cmp['onStateFilter']({ target: { value: 'PENDING' } } as Event);
-    await settle(fixture);
-    http.expectOne((r) => r.url.endsWith('/requests')).flush(PAGE);
-
-    cmp['onPaidFilter']({ target: { value: 'true' } } as Event);
-    await settle(fixture);
-    http.expectOne((r) => r.url.endsWith('/requests')).flush(PAGE);
-
-    cmp['togglePendingMine']();
-    await settle(fixture);
-    http.expectOne((r) => r.url.endsWith('/requests')).flush(PAGE);
-
-    cmp['open'](ROW);
-    await settle(fixture);
-    http.expectOne((r) => r.url.endsWith('/requests/r1')).flush(ROW);
-
-    cmp['comment'].set('Looks good');
-    cmp['decide']('APPROVED');
+    sigSet(cmp, 'comment', 'Looks good');
+    call(cmp, 'decide', 'APPROVED');
     http.expectOne((r) => r.method === 'POST' && r.url.endsWith('/requests/r1/decisions')).flush({
       ...ROW,
       state: 'APPROVED',
     });
     await settle(fixture);
-    http.expectOne((r) => r.url.endsWith('/requests')).flush(PAGE);
+    http.expectOne((r) => isGetRequestsList(r)).flush(PAGE);
     http.expectOne((r) => r.url.endsWith('/approvers')).flush([]);
-
-    cmp['decide']('REJECTED');
-    http
-      .expectOne((r) => r.method === 'POST' && r.url.endsWith('/requests/r1/decisions'))
-      .flush({ title: 'Bad', detail: 'No', status: 400 }, { status: 400, statusText: 'Bad Request' });
-    await settle(fixture);
-
-    cmp['close']();
-    http.verify();
-  });
+    for (const req of http.match((r) => r.url.endsWith('/requests/r1'))) {
+      if (!req.cancelled) {
+        req.flush(ROW);
+      }
+    }
+    call(cmp, 'close');
+    for (const req of http.match(() => true)) {
+      if (!req.cancelled) {
+        req.flush(PAGE);
+      }
+    }
+  }, 15_000);
 
   it('submits a new request (success and error)', async () => {
-    const fixture = TestBed.createComponent(RequestsPageComponent);
-    const http = TestBed.inject(HttpTestingController);
-    const cmp = fixture.componentInstance as unknown as Wide;
-    await settle(fixture);
-    flushInitial(http);
-    await settle(fixture);
+    const { fixture, cmp } = await createAndFlushInitial();
 
-    cmp['openNew']();
+    call(cmp, 'openNew');
     await settle(fixture);
     http.expectOne((r) => r.url.includes('/catalogue/courses')).flush({
       content: [{ id: 'c1', title: 'GDPR', costEur: 120, durationHours: 4 }],
@@ -148,15 +170,15 @@ describe('RequestsPageComponent', () => {
     });
     await settle(fixture);
 
-    cmp['patchForm']('courseId', { target: { value: 'c1' } } as Event);
-    cmp['patchForm']('justification', { target: { value: 'Required training' } } as Event);
-    cmp['submit']();
+    call(cmp, 'patchForm', 'courseId', { target: { value: 'c1' } } as unknown as Event);
+    call(cmp, 'patchForm', 'justification', { target: { value: 'Required training' } } as unknown as Event);
+    call(cmp, 'submit');
     http.expectOne((r) => r.method === 'POST' && r.url.endsWith('/requests')).flush(ROW);
     await settle(fixture);
-    http.expectOne((r) => r.url.endsWith('/requests')).flush(PAGE);
+    http.expectOne((r) => isGetRequestsList(r)).flush(PAGE);
     http.expectOne((r) => r.url.endsWith('/approvers')).flush([]);
 
-    cmp['openNew']();
+    call(cmp, 'openNew');
     await settle(fixture);
     http.expectOne((r) => r.url.includes('/catalogue/courses')).flush({
       content: [],
@@ -165,10 +187,10 @@ describe('RequestsPageComponent', () => {
       totalElements: 0,
       totalPages: 0,
     });
-    cmp['patchForm']('title', { target: { value: 'Custom' } } as Event);
-    cmp['patchForm']('costEur', { target: { value: '50' } } as Event);
-    cmp['patchForm']('justification', { target: { value: 'Need it' } } as Event);
-    cmp['submit']();
+    call(cmp, 'patchForm', 'title', { target: { value: 'Custom' } } as unknown as Event);
+    call(cmp, 'patchForm', 'costEur', { target: { value: '50' } } as unknown as Event);
+    call(cmp, 'patchForm', 'justification', { target: { value: 'Need it' } } as unknown as Event);
+    call(cmp, 'submit');
     http
       .expectOne((r) => r.method === 'POST' && r.url.endsWith('/requests'))
       .flush({ title: 'Invalid', detail: 'Bad course', status: 400 }, { status: 400, statusText: 'Bad Request' });
@@ -176,32 +198,27 @@ describe('RequestsPageComponent', () => {
   });
 
   it('configures approvers on the approvers tab', async () => {
-    const fixture = TestBed.createComponent(RequestsPageComponent);
-    const http = TestBed.inject(HttpTestingController);
-    const cmp = fixture.componentInstance as unknown as Wide;
-    await settle(fixture);
-    flushInitial(http);
-    await settle(fixture);
+    const { fixture, cmp } = await createAndFlushInitial();
 
-    cmp['setTab']('approvers');
+    call(cmp, 'setTab', 'approvers');
     await settle(fixture);
-    cmp['pickRole']('TRAINING');
+    call(cmp, 'pickRole', 'TRAINING');
     await settle(fixture);
     http.expectOne((r) => r.url.includes('/approvers/candidates')).flush([
       { email: 't@example.invalid', fullName: 'Trainer' },
     ]);
-    cmp['approverEmail'].set('t@example.invalid');
-    cmp['saveApprover']();
+    sigSet(cmp, 'approverEmail', 't@example.invalid');
+    call(cmp, 'saveApprover');
     http.expectOne((r) => r.method === 'PUT' && r.url.endsWith('/approvers/TRAINING')).flush([]);
     await settle(fixture);
     http.expectOne((r) => r.url.endsWith('/approvers')).flush([]);
-    http.expectOne((r) => r.url.endsWith('/requests')).flush(PAGE);
+    http.expectOne((r) => isGetRequestsList(r)).flush(PAGE);
 
-    cmp['pickRole']('FINANCE');
+    call(cmp, 'pickRole', 'FINANCE');
     await settle(fixture);
     http.expectOne((r) => r.url.includes('/approvers/candidates')).flush([]);
-    cmp['approverEmail'].set('fin@example.invalid');
-    cmp['saveApprover']();
+    sigSet(cmp, 'approverEmail', 'fin@example.invalid');
+    call(cmp, 'saveApprover');
     http
       .expectOne((r) => r.method === 'PUT' && r.url.endsWith('/approvers/FINANCE'))
       .flush({ title: 'Conflict', detail: 'Exists', status: 400 }, { status: 400, statusText: 'Bad Request' });

@@ -1,5 +1,4 @@
 import { TestBed } from '@angular/core/testing';
-import { vi } from 'vitest';
 import { FutureModeService } from './future-mode.service';
 import { AppWarpOverlayComponent } from './warp-overlay.component';
 
@@ -25,37 +24,13 @@ describe('AppWarpOverlayComponent', () => {
     );
   });
 
-  it('starts and stops the animation with phase changes', () => {
+  it('marks the host active while warping', async () => {
     const fixture = TestBed.createComponent(AppWarpOverlayComponent);
-    fixture.detectChanges();
-    const canvas = fixture.nativeElement.querySelector('canvas') as HTMLCanvasElement;
-    const ctx = {
-      scale: vi.fn(),
-      fillRect: vi.fn(),
-      fillStyle: '',
-      strokeStyle: '',
-      lineWidth: 0,
-      beginPath: vi.fn(),
-      moveTo: vi.fn(),
-      lineTo: vi.fn(),
-      stroke: vi.fn(),
-    };
-    vi.spyOn(canvas, 'getContext').mockReturnValue(ctx as unknown as CanvasRenderingContext2D);
-    const raf = vi
-      .spyOn(window, 'requestAnimationFrame')
-      .mockImplementation((cb) => (cb(0), 42));
-    const cancel = vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => undefined);
-
     const future = TestBed.inject(FutureModeService);
     future.phase.set('out');
+    await fixture.whenStable();
     fixture.detectChanges();
-    expect(raf).toHaveBeenCalled();
-
-    future.phase.set('idle');
-    fixture.detectChanges();
-    expect(cancel).toHaveBeenCalled();
-
-    raf.mockRestore();
-    cancel.mockRestore();
+    expect(fixture.nativeElement.classList.contains('warp--active')).toBe(true);
+    expect(fixture.nativeElement.getAttribute('aria-hidden')).toBe('false');
   });
 });

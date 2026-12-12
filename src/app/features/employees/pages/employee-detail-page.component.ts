@@ -23,6 +23,7 @@ import type { AssignmentDto } from '../../compliance/models/assignment.models';
 import type { ObligationDto } from '../../compliance/models/compliance.models';
 import type { CertificationDto } from '../../certifications/models/certifications.models';
 import type { RequestDto } from '../../requests/models/requests.models';
+import { EmployeeSkillsCardComponent } from '../../skills/components/employee-skills-card.component';
 import { RemindDialogComponent, RemindTarget } from '../components/remind-dialog.component';
 import type {
   ActivityStatus,
@@ -55,6 +56,7 @@ const ACTIVITY_FILTERS: readonly ActivityFilter[] = ['ALL', 'COMPLETED', 'IN_PRO
     AppIconComponent,
     AppKpiCardComponent,
     AppStatusPillComponent,
+    EmployeeSkillsCardComponent,
     RemindDialogComponent,
     RouterLink,
     TranslatePipe,
@@ -158,6 +160,16 @@ export class EmployeeDetailPageComponent {
   );
   protected readonly requestRows = computed(() =>
     this.requests.hasValue() ? this.requests.value().content : [],
+  );
+  /** Declared skills shown on the overview tab (EmployeeDetail.skills). */
+  protected readonly skillRows = computed(() =>
+    this.profile.hasValue()
+      ? (this.profile.value().skills ?? []).map((s) => ({
+          name: s.name,
+          categoryName: s.categoryName,
+          proficiencyLevel: s.proficiencyLevel,
+        }))
+      : [],
   );
   protected readonly historyRows = computed(() =>
     this.profile.hasValue() ? this.profile.value().contractHistory : [],

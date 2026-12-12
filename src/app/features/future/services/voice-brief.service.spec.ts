@@ -38,6 +38,10 @@ describe('VoiceBriefService', () => {
   let speakMock: ReturnType<typeof vi.fn>;
   let cancelMock: ReturnType<typeof vi.fn>;
 
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   class MockUtterance {
     onstart: (() => void) | null = null;
     onend: (() => void) | null = null;

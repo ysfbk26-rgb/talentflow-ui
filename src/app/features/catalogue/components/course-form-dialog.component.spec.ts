@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import type { CourseDto } from '../models/catalogue.models';
+import { stubHtmlDialog } from '../testing/dialog-polyfills';
 import { CourseFormDialogComponent } from './course-form-dialog.component';
 
 const COURSE: CourseDto = {
@@ -34,6 +35,7 @@ describe('CourseFormDialogComponent', () => {
 
   beforeEach(() => {
     localStorage.setItem('talentflow.locale', 'en');
+    stubHtmlDialog();
     TestBed.configureTestingModule({
       providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     });
@@ -62,6 +64,7 @@ describe('CourseFormDialogComponent', () => {
     expect(call('valid')).toBe(true);
 
     call('patch', 'title', { target: { value: 'Updated title' } } as unknown as Event);
+    call('patch', 'costEur', { target: { value: '99' } } as unknown as Event);
     call('togglePaid', { target: { checked: true } } as unknown as Event);
     call('save');
     const req = http.expectOne((r) => r.method === 'POST' && r.url.includes('/catalogue/courses'));

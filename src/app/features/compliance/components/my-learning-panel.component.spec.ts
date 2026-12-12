@@ -76,6 +76,26 @@ describe('MyLearningPanelComponent', () => {
     http.expectOne((r) => r.url.includes('/assignments')).flush(PAGE);
     await settle(fixture);
 
+    http.verify();
+  }, 20_000);
+
+  it('accepts one assignment and accept-all', async () => {
+    const fixture = TestBed.createComponent(MyLearningPanelComponent);
+    fixture.componentRef.setInput('canAccept', true);
+    await settle(fixture);
+    http.expectOne((r) => r.url.includes('/assignments')).flush({
+      content: [ASSIGNMENT],
+      page: 0,
+      size: 20,
+      totalElements: 1,
+      totalPages: 1,
+    });
+    await settle(fixture);
+
+    const cmp = fixture.componentInstance;
+    const call = (method: string, ...args: unknown[]) =>
+      (cmp as unknown as Record<string, (...a: unknown[]) => unknown>)[method](...args);
+
     call('accept', ASSIGNMENT);
     http
       .expectOne((r) => r.method === 'POST' && r.url.includes('/assignments/a1/accept'))
@@ -92,7 +112,7 @@ describe('MyLearningPanelComponent', () => {
     http.expectOne((r) => r.url.includes('/assignments')).flush(PAGE);
     await settle(fixture);
     http.verify();
-  });
+  }, 20_000);
 
   it('clears acting state on accept error', async () => {
     const fixture = TestBed.createComponent(MyLearningPanelComponent);

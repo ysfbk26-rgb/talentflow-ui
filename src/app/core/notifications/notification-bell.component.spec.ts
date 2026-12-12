@@ -1,10 +1,7 @@
-import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { of } from 'rxjs';
 import { vi } from 'vitest';
-import { API_BASE_URL } from '../config/api.config';
 import { AppNotificationBellComponent } from './notification-bell.component';
 import { NotificationsApiService } from './notifications-api.service';
 
@@ -18,40 +15,44 @@ async function settle(fixture: ReturnType<typeof TestBed.createComponent<AppNoti
 }
 
 describe('AppNotificationBellComponent', () => {
+  const unreadCount = vi.fn(() => of({ unreadCount: 2 }));
+  const list = vi.fn(() => of(EMPTY_PAGE));
+  const markRead = vi.fn(() => of(void 0));
+
   beforeEach(() => {
+    unreadCount.mockClear();
+    list.mockClear();
+    markRead.mockClear();
     TestBed.configureTestingModule({
-      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+      providers: [
+        provideRouter([]),
+        {
+          provide: NotificationsApiService,
+          useValue: {
+            unreadCount,
+            list,
+            markRead,
+            markAllRead: () => of({ unreadCount: 0 }),
+          },
+        },
+      ],
     });
   });
 
   it('loads unread count and lists notifications when opened', async () => {
     const fixture = TestBed.createComponent(AppNotificationBellComponent);
-    const http = TestBed.inject(HttpTestingController);
-
     await settle(fixture);
-    http.expectOne((r) => r.url.includes('/notifications/unread-count')).flush({ unreadCount: 2 });
+    expect(unreadCount).toHaveBeenCalled();
 
     (fixture.componentInstance as unknown as { toggle(): void }).toggle();
     await settle(fixture);
 
-    http.expectOne((r) => r.url.includes('/notifications')).flush(EMPTY_PAGE);
-    await settle(fixture);
-
+    expect(list).toHaveBeenCalled();
     expect((fixture.componentInstance as unknown as { unread(): number }).unread()).toBe(2);
     expect((fixture.componentInstance as unknown as { items(): unknown[] }).items()).toEqual([]);
-    http.verify();
   });
 
   it('navigates when following a training request notification', () => {
-    const markRead = vi.fn(() => of(void 0));
-    TestBed.overrideProvider(NotificationsApiService, {
-      useValue: {
-        unreadCount: () => of({ unreadCount: 0 }),
-        list: () => of(EMPTY_PAGE),
-        markRead,
-        markAllRead: () => of({ unreadCount: 0 }),
-      },
-    });
     const fixture = TestBed.createComponent(AppNotificationBellComponent);
     const router = TestBed.inject(Router);
     vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);

@@ -2,6 +2,8 @@ import { TestBed } from '@angular/core/testing';
 import { VoiceBriefService } from '../../future/services/voice-brief.service';
 import { VoiceChatService, forSpeech } from './voice-chat.service';
 
+let lastRecognition: MockRecognition | null = null;
+
 class MockRecognition {
   lang = '';
   continuous = false;
@@ -11,12 +13,14 @@ class MockRecognition {
     | null = null;
   onend: (() => void) | null = null;
   onerror: ((e: { error: string }) => void) | null = null;
+  constructor() {
+    lastRecognition = this;
+  }
   start(): void {}
   stop(): void {
     this.onend?.();
   }
   abort(): void {
-    this.onerror?.({ error: 'aborted' });
     this.onend?.();
   }
 }
@@ -28,13 +32,11 @@ describe('forSpeech (extra branches)', () => {
 });
 
 describe('VoiceChatService (browser stubs)', () => {
-  let rec: MockRecognition;
-
   beforeEach(() => {
     localStorage.clear();
-    rec = new MockRecognition();
-    const Ctor = vi.fn(() => rec);
-    vi.stubGlobal('webkitSpeechRecognition', Ctor);
+    lastRecognition = null;
+    vi.stubGlobal('SpeechRecognition', MockRecognition);
+    vi.stubGlobal('webkitSpeechRecognition', MockRecognition);
     vi.stubGlobal('speechSynthesis', {
       getVoices: vi.fn(() => []),
       speak: vi.fn(),
@@ -49,6 +51,7 @@ describe('VoiceChatService (browser stubs)', () => {
         onerror: (() => void) | null = null;
       },
     );
+    TestBed.resetTestingModule();
     TestBed.configureTestingModule({});
     vi.spyOn(TestBed.inject(VoiceBriefService), 'stop').mockImplementation(() => undefined);
   });
@@ -56,19 +59,20 @@ describe('VoiceChatService (browser stubs)', () => {
   it('listen resolves text and surfaces microphone errors', async () => {
     const voice = TestBed.inject(VoiceChatService);
     const p = voice.listen(false);
-    rec.onresult?.({
+    expect(lastRecognition).toBeTruthy();
+    lastRecognition!.onresult?.({
       resultIndex: 0,
       results: [{ isFinal: true, 0: { transcript: 'Hi there' } }],
     });
-    rec.onend?.();
+    lastRecognition!.onend?.();
     await expect(p).resolves.toBe('Hi there');
 
     void voice.listen(false);
-    rec.onerror?.({ error: 'not-allowed' });
+    lastRecognition!.onerror?.({ error: 'not-allowed' });
     expect(voice.error()).toContain('Microphone');
 
     void voice.listen(false);
-    rec.onerror?.({ error: 'no-speech' });
+    lastRecognition!.onerror?.({ error: 'no-speech' });
     expect(voice.error()).toContain("didn't hear");
 
     voice.abort();
@@ -76,12 +80,16 @@ describe('VoiceChatService (browser stubs)', () => {
   });
 
   it('speaks and stops, and persists conversation mode', async () => {
+    vi.useFakeTimers();
     const voice = TestBed.inject(VoiceChatService);
-    await voice.speak('One sentence. Two sentences.');
+    const done = voice.speak('One sentence. Two sentences.');
+    vi.advanceTimersByTime(2500);
+    await done;
     voice.stopSpeaking();
     voice.setConversation(true);
     expect(localStorage.getItem('tf.voice-conversation')).toBe('1');
     voice.setConversation(false);
     expect(voice.conversation()).toBe(false);
+    vi.useRealTimers();
   });
 });

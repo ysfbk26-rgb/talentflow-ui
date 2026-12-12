@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { stubHtmlDialog } from '../../catalogue/testing/dialog-polyfills';
 import { RemindDialogComponent } from './remind-dialog.component';
 
 async function settle(fixture: { detectChanges: () => void }): Promise<void> {
@@ -16,6 +17,7 @@ describe('RemindDialogComponent', () => {
 
   beforeEach(() => {
     localStorage.setItem('talentflow.locale', 'en');
+    stubHtmlDialog();
     TestBed.configureTestingModule({
       providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     });

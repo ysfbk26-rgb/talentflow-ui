@@ -28,6 +28,11 @@ type CareerPathHost = {
   phaseIcon(p: 'foundation' | 'practice' | 'prove'): string;
 };
 
+type CareerSignals = {
+  start(): unknown;
+  path(): unknown;
+};
+
 describe('CareerPathPageComponent', () => {
   let http: HttpTestingController;
 
@@ -59,27 +64,28 @@ describe('CareerPathPageComponent', () => {
     return { fixture, cmp: fixture.componentInstance as unknown as CareerPathHost };
   }
 
-  it('loads career start metadata', async () => {
-    const { fixture } = await createStarted();
-    const inst = fixture.componentInstance as unknown as { start: { (): unknown } };
-    expect(inst.start()).toBeTruthy();
-  });
-
-  it('runs a path for a typed or picked goal', async () => {
-    vi.useFakeTimers();
-    const { fixture, cmp } = await createStarted();
-    cmp.onGoal({ target: { value: 'team lead' } } as unknown as Event);
+  async function flushRun(cmp: CareerPathHost): Promise<void> {
     cmp.run();
     const pathReq = http.expectOne((r) => r.url.includes('/ai/career-path') && r.method === 'POST');
     pathReq.flush(MOCK_CAREER_PATH);
-    vi.advanceTimersByTime(2000);
-    await settle(fixture);
-    vi.useRealTimers();
-    expect((fixture.componentInstance as unknown as { path: () => unknown }).path()).toBeTruthy();
-    cmp.pick('leadership');
-    http.expectOne((r) => r.url.includes('/ai/career-path') && r.method === 'POST').flush(MOCK_CAREER_PATH);
-    vi.advanceTimersByTime(2000);
+    await new Promise((r) => setTimeout(r, 1500));
+  }
+
+  it('loads career start metadata', async () => {
+    const { fixture } = await createStarted();
+    const sig = fixture.componentInstance as unknown as CareerSignals;
+    expect(sig.start()).toBeTruthy();
   });
+
+  it('runs a path for a typed or picked goal', async () => {
+    const { fixture, cmp } = await createStarted();
+    cmp.onGoal({ target: { value: 'team lead' } } as unknown as Event);
+    await flushRun(cmp);
+    await settle(fixture);
+    expect((fixture.componentInstance as unknown as CareerSignals).path()).toBeTruthy();
+    cmp.pick('leadership');
+    await flushRun(cmp);
+  }, 15_000);
 
   it('formats steps and icons', async () => {
     const { cmp } = await createStarted();
@@ -95,24 +101,18 @@ describe('CareerPathPageComponent', () => {
   });
 
   it('changes hours and sends the path', async () => {
-    vi.useFakeTimers();
     const { fixture, cmp } = await createStarted();
     cmp.pick('team lead');
-    http.expectOne((r) => r.url.includes('/ai/career-path')).flush(MOCK_CAREER_PATH);
-    vi.advanceTimersByTime(2000);
-    vi.useRealTimers();
+    await flushRun(cmp);
     cmp.setHours(3);
-    http.expectOne((r) => r.url.includes('/ai/career-path')).flush(MOCK_CAREER_PATH);
-    vi.useFakeTimers();
-    vi.advanceTimersByTime(2000);
+    await flushRun(cmp);
     cmp.send();
     http
       .expectOne((r) => r.url.includes('/ai/career-path/send'))
       .flush({ sent: true, message: 'Sent to inbox' });
-    vi.useRealTimers();
     cmp.again();
-    expect((fixture.componentInstance as unknown as { path: () => unknown }).path()).toBeNull();
-  });
+    expect((fixture.componentInstance as unknown as CareerSignals).path()).toBeNull();
+  }, 20_000);
 
   it('navigates back to self and to the present', async () => {
     const { cmp } = await createStarted();

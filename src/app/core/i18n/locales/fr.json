@@ -155,6 +155,8 @@
     "imports": "Imports de données",
     "ifcam": "Synchronisation IFCAM",
     "audit": "Journal d'audit",
+    "mySkills": "Mes compétences",
+    "skillsDirectory": "Annuaire des compétences",
     "soon": "Bientôt"
   },
   "titles": {

@@ -21,34 +21,47 @@ const BATCH = {
   finishedAt: '2026-01-01T00:01:00Z',
 };
 
-type Wide = Record<string, unknown>;
-
 async function settle(fixture: { detectChanges: () => void }): Promise<void> {
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 4; i++) {
     fixture.detectChanges();
-    await new Promise((r) => setTimeout(r, 0));
+    await new Promise((r) => setTimeout(r));
+  }
+}
+
+function call(cmp: unknown, method: string, ...args: unknown[]): unknown {
+  return (cmp as Record<string, (...a: unknown[]) => unknown>)[method](...args);
+}
+
+function flushDiagnostics(http: HttpTestingController): void {
+  for (const req of http.match((r) => r.url.includes('/diagnostics'))) {
+    if (!req.cancelled) {
+      req.flush(PAGE);
+    }
   }
 }
 
 describe('ImportBatchPageComponent', () => {
+  let http: HttpTestingController;
+
   beforeEach(() => {
     localStorage.setItem('talentflow.locale', 'en');
+    TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     });
+    http = TestBed.inject(HttpTestingController);
   });
 
   it('loads batch detail and diagnostics', async () => {
     const fixture = TestBed.createComponent(ImportBatchPageComponent);
     fixture.componentRef.setInput('id', 'b1');
-    const http = TestBed.inject(HttpTestingController);
     await settle(fixture);
     http.expectOne((r) => r.url.endsWith('/imports/batches/b1')).flush({
       batch: BATCH,
       dispositionCounts: { IMPORTED: 8 },
       diagnosticCodeCounts: { DUPLICATE_SKIPPED: 2 },
     });
-    http.expectOne((r) => r.url.includes('/imports/batches/b1/diagnostics')).flush(PAGE);
+    flushDiagnostics(http);
     await settle(fixture);
     http.verify();
   });
@@ -56,24 +69,23 @@ describe('ImportBatchPageComponent', () => {
   it('paginates and filters diagnostics', async () => {
     const fixture = TestBed.createComponent(ImportBatchPageComponent);
     fixture.componentRef.setInput('id', 'b1');
-    const http = TestBed.inject(HttpTestingController);
-    const cmp = fixture.componentInstance as unknown as Wide;
+    const cmp = fixture.componentInstance;
     await settle(fixture);
     http.expectOne((r) => r.url.endsWith('/imports/batches/b1')).flush({
       batch: BATCH,
       dispositionCounts: {},
       diagnosticCodeCounts: {},
     });
-    http.expectOne((r) => r.url.includes('/diagnostics')).flush(PAGE);
+    flushDiagnostics(http);
     await settle(fixture);
 
-    cmp['onDiagQueryChange']({ pageIndex: 1, pageSize: 10 });
+    call(cmp, 'onDiagQueryChange', { pageIndex: 1, pageSize: 10 });
     await settle(fixture);
-    http.expectOne((r) => r.url.includes('/diagnostics')).flush(PAGE);
+    flushDiagnostics(http);
 
-    cmp['onSeverityChange']({ target: { value: 'ERROR' } } as Event);
+    call(cmp, 'onSeverityChange', { target: { value: 'ERROR' } } as unknown as Event);
     await settle(fixture);
-    http.expectOne((r) => r.url.includes('/diagnostics')).flush(PAGE);
+    flushDiagnostics(http);
 
     fixture.componentRef.setInput('id', 'b2');
     await settle(fixture);
@@ -82,7 +94,7 @@ describe('ImportBatchPageComponent', () => {
       dispositionCounts: {},
       diagnosticCodeCounts: {},
     });
-    http.expectOne((r) => r.url.includes('/diagnostics')).flush(PAGE);
+    flushDiagnostics(http);
     http.verify();
   });
 });

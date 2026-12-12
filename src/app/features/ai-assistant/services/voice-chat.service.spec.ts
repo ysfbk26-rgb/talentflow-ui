@@ -18,6 +18,8 @@ describe('forSpeech', () => {
 
 describe('VoiceMicComponent', () => {
   it('renders nothing where the browser has no speech recognition', async () => {
+    delete (window as unknown as { SpeechRecognition?: unknown }).SpeechRecognition;
+    delete (window as unknown as { webkitSpeechRecognition?: unknown }).webkitSpeechRecognition;
     await TestBed.configureTestingModule({ imports: [VoiceMicComponent] }).compileComponents();
     const fixture = TestBed.createComponent(VoiceMicComponent);
     fixture.detectChanges();

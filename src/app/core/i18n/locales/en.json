@@ -155,6 +155,8 @@
     "imports": "Data imports",
     "ifcam": "IFCAM sync",
     "audit": "Audit trail",
+    "mySkills": "My skills",
+    "skillsDirectory": "Skills directory",
     "soon": "Soon"
   },
   "titles": {

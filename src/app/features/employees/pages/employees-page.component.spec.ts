@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
 import type { EmployeeSummary } from '../models/employee.models';
+import { stubHtmlDialog } from '../../catalogue/testing/dialog-polyfills';
 import { EmployeesPageComponent } from './employees-page.component';
 
 const PAGE = { content: [], page: 0, size: 20, totalElements: 0, totalPages: 0 };
@@ -42,6 +43,7 @@ describe('EmployeesPageComponent', () => {
 
   beforeEach(() => {
     localStorage.setItem('talentflow.locale', 'en');
+    stubHtmlDialog();
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
@@ -56,8 +58,9 @@ describe('EmployeesPageComponent', () => {
   it('loads employees and applies filters', async () => {
     const fixture = TestBed.createComponent(EmployeesPageComponent);
     await settle(fixture);
-    http.expectOne((r) => r.url.includes('/employees')).flush(PAGE);
-    http.expectOne((r) => r.url.includes('/business-units')).flush([]);
+    for (const req of http.match(() => true)) {
+      req.flush(req.request.url.includes('/business-units') ? [] : PAGE);
+    }
     await settle(fixture);
 
     const cmp = fixture.componentInstance;
@@ -91,5 +94,5 @@ describe('EmployeesPageComponent', () => {
     ).remindTarget.set({ id: 'e2', fullName: 'Report' });
     await settle(fixture);
     http.verify();
-  });
+  }, 20_000);
 });

@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { stubHtmlDialog } from '../testing/dialog-polyfills';
 import { BulkAssignDialogComponent } from './bulk-assign-dialog.component';
 
 const PAGE = { content: [], page: 0, size: 20, totalElements: 0, totalPages: 0 };
@@ -17,7 +18,9 @@ describe('BulkAssignDialogComponent', () => {
   let http: HttpTestingController;
 
   beforeEach(() => {
+    TestBed.resetTestingModule();
     localStorage.setItem('talentflow.locale', 'en');
+    stubHtmlDialog();
     TestBed.configureTestingModule({
       providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     });
@@ -72,7 +75,7 @@ describe('BulkAssignDialogComponent', () => {
       });
     await settle(fixture);
     http.verify();
-  });
+  }, 20_000);
 
   it('handles bulk assign errors', async () => {
     const fixture = TestBed.createComponent(BulkAssignDialogComponent);

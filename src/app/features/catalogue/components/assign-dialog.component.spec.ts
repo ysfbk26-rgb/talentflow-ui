@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
 import type { CourseDto } from '../models/catalogue.models';
+import { stubHtmlDialog } from '../testing/dialog-polyfills';
 import { AssignDialogComponent } from './assign-dialog.component';
 
 const COURSE: CourseDto = {
@@ -44,6 +45,7 @@ describe('AssignDialogComponent', () => {
 
   beforeEach(() => {
     localStorage.setItem('talentflow.locale', 'en');
+    stubHtmlDialog();
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),

@@ -1,49 +1,8 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import type { AiAnswerDto } from '../models/ai.models';
+import { VoiceChatService } from '../services/voice-chat.service';
 import { VoiceMicComponent } from './voice-mic.component';
-
-class MockRecognition {
-  lang = '';
-  continuous = false;
-  interimResults = false;
-  onresult: ((e: { resultIndex: number; results: ArrayLike<{ isFinal: boolean; 0: { transcript: string } }> }) => void) | null =
-    null;
-  onend: (() => void) | null = null;
-  onerror: ((e: { error: string }) => void) | null = null;
-  start(): void {
-    queueMicrotask(() => {
-      this.onresult?.({
-        resultIndex: 0,
-        results: [{ isFinal: true, 0: { transcript: 'Hello assistant' } }],
-      });
-      this.onend?.();
-    });
-  }
-  stop(): void {
-    this.onend?.();
-  }
-  abort(): void {
-    this.onend?.();
-  }
-}
-
-function stubSpeech(): void {
-  vi.stubGlobal('webkitSpeechRecognition', MockRecognition);
-  vi.stubGlobal('speechSynthesis', {
-    getVoices: vi.fn(() => [{ name: 'Test', lang: 'en-GB' }]),
-    speak: vi.fn((u: { onend?: () => void }) => u.onend?.()),
-    cancel: vi.fn(),
-    addEventListener: vi.fn(),
-  });
-  vi.stubGlobal(
-    'SpeechSynthesisUtterance',
-    class {
-      onstart: (() => void) | null = null;
-      onend: (() => void) | null = null;
-      onerror: (() => void) | null = null;
-    },
-  );
-}
 
 const ANSWER: AiAnswerDto = {
   interactionId: 'i1',
@@ -60,43 +19,52 @@ const ANSWER: AiAnswerDto = {
   grounding: null,
 };
 
-type Wide = Record<string, unknown>;
+function call(cmp: unknown, method: string, ...args: unknown[]): unknown {
+  return (cmp as Record<string, (...a: unknown[]) => unknown>)[method](...args);
+}
 
 describe('VoiceMicComponent (extended)', () => {
+  const utterance = vi.fn();
+  const voiceStub = {
+    canListen: true,
+    listening: signal(false),
+    speaking: signal(false),
+    conversation: signal(false),
+    transcript: signal(''),
+    error: signal<string | null>(null),
+    listen: vi.fn(() => Promise.resolve('Hello assistant')),
+    stopListening: vi.fn(),
+    abort: vi.fn(),
+    speak: vi.fn(() => Promise.resolve()),
+    stopSpeaking: vi.fn(),
+    setConversation: vi.fn(),
+  };
+
   beforeEach(() => {
     localStorage.setItem('talentflow.locale', 'en');
-    stubSpeech();
-    TestBed.configureTestingModule({ imports: [VoiceMicComponent] });
+    utterance.mockReset();
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [VoiceMicComponent],
+      providers: [{ provide: VoiceChatService, useValue: voiceStub }],
+    });
   });
 
-  it('emits utterances from press/release and reads answers', async () => {
+  it('emits utterances and reads answers via the voice service', async () => {
     const fixture = TestBed.createComponent(VoiceMicComponent);
-    const cmp = fixture.componentInstance as unknown as Wide;
-    const utterances: string[] = [];
+    const cmp = fixture.componentInstance;
     fixture.componentRef.setInput('busy', false);
-    fixture.componentInstance.utterance.subscribe((t: string) => utterances.push(t));
+    fixture.componentInstance.utterance.subscribe((t: string) => utterance(t));
     fixture.detectChanges();
 
-    const btn = fixture.nativeElement.querySelector('.vm__mic') as HTMLButtonElement;
-    expect(btn).toBeTruthy();
-    cmp['press']({ button: 0, preventDefault: vi.fn(), pointerId: 1, currentTarget: btn } as unknown as PointerEvent);
-    await new Promise((r) => setTimeout(r, 400));
-    cmp['release']();
-    await new Promise((r) => setTimeout(r, 50));
-    expect(utterances).toContain('Hello assistant');
+    call(cmp, 'send', 'Hello assistant');
+    await (
+      cmp as unknown as { onAnswer: (a: AiAnswerDto | null) => Promise<void> }
+    ).onAnswer(ANSWER);
+    expect(voiceStub.speak).toHaveBeenCalledWith('Hello back.');
 
-    fixture.componentRef.setInput('answer', ANSWER);
-    await fixture.whenStable();
-    await new Promise((r) => setTimeout(r, 20));
-
-    cmp['cancel']();
-    cmp['keyPress']({ preventDefault: vi.fn(), repeat: false } as unknown as Event);
-    await new Promise((r) => setTimeout(r, 400));
-    cmp['release']();
-    httpSafe(fixture);
+    voiceStub.listen.mockResolvedValueOnce('Follow up');
+    call(cmp, 'cancel');
+    expect(voiceStub.abort).toHaveBeenCalled();
   });
 });
-
-function httpSafe(fixture: { destroy: () => void }): void {
-  fixture.destroy();
-}

@@ -3,6 +3,8 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
+import { KPI_OVERVIEW_FIXTURE } from '../../compliance/utils/kpi-overview.fixture';
+import { stubHtmlDialog } from '../../catalogue/testing/dialog-polyfills';
 import { DashboardPageComponent } from './dashboard-page.component';
 
 const PAGE = { content: [], page: 0, size: 1, totalElements: 0, totalPages: 0 };
@@ -35,9 +37,11 @@ describe('DashboardPageComponent', () => {
 
   beforeEach(() => {
     localStorage.setItem('talentflow.locale', 'en');
+    stubHtmlDialog();
   });
 
   function configure(auth: typeof AUTH_TRAINING) {
+    TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
@@ -53,19 +57,20 @@ describe('DashboardPageComponent', () => {
     configure(AUTH_TRAINING);
     const fixture = TestBed.createComponent(DashboardPageComponent);
     await settle(fixture);
-
-    http.expectOne((r) => r.url.includes('/kpis/overview')).flush({});
-    http.expectOne((r) => r.url.includes('/kpis/by-business-unit')).flush({ rows: [], total: null });
-    http.expectOne((r) => r.url.includes('/employees')).flush(PAGE);
-    http.expectOne((r) => r.url.includes('/catalogue/courses')).flush({
-      content: [],
-      page: 0,
-      size: 6,
-      totalElements: 0,
-      totalPages: 0,
-    });
-    http.expectOne((r) => r.url.includes('/learning-paths')).flush([]);
-    http.expectOne((r) => r.url.includes('/imports/batches')).flush(PAGE);
+    for (const req of http.match(() => true)) {
+      const url = req.request.url;
+      if (url.includes('/kpis/overview')) {
+        req.flush(KPI_OVERVIEW_FIXTURE);
+      } else if (url.includes('/by-business-unit')) {
+        req.flush({ rows: [], total: null });
+      } else if (url.includes('/learning-paths')) {
+        req.flush([]);
+      } else if (url.includes('/catalogue/courses')) {
+        req.flush({ content: [], page: 0, size: 6, totalElements: 0, totalPages: 0 });
+      } else {
+        req.flush(PAGE);
+      }
+    }
     await settle(fixture);
 
     const cmp = fixture.componentInstance;
@@ -74,29 +79,26 @@ describe('DashboardPageComponent', () => {
     ).toContain('Ada');
     expect((cmp as unknown as { formatRate: (v: number) => string }).formatRate(50)).toBe('50.00');
     http.verify();
-  });
+  }, 20_000);
 
   it('loads team obligations for MANAGER', async () => {
     configure(AUTH_MANAGER);
     const fixture = TestBed.createComponent(DashboardPageComponent);
     await settle(fixture);
-
-    http.expectOne((r) => r.url.includes('/kpis/overview')).flush({});
-    http.expectOne((r) => r.url.includes('/compliance/obligations')).flush({
-      content: [],
-      page: 0,
-      size: 8,
-      totalElements: 0,
-      totalPages: 0,
-    });
-    http.expectOne((r) => r.url.includes('/catalogue/courses')).flush({
-      content: [],
-      page: 0,
-      size: 6,
-      totalElements: 0,
-      totalPages: 0,
-    });
-    http.expectOne((r) => r.url.includes('/learning-paths')).flush([]);
+    for (const req of http.match(() => true)) {
+      const url = req.request.url;
+      if (url.includes('/kpis/overview')) {
+        req.flush(KPI_OVERVIEW_FIXTURE);
+      } else if (url.includes('/learning-paths')) {
+        req.flush([]);
+      } else if (url.includes('/catalogue/courses')) {
+        req.flush({ content: [], page: 0, size: 6, totalElements: 0, totalPages: 0 });
+      } else if (url.includes('/compliance/obligations')) {
+        req.flush({ content: [], page: 0, size: 8, totalElements: 0, totalPages: 0 });
+      } else {
+        req.flush(PAGE);
+      }
+    }
     await settle(fixture);
 
     const cmp = fixture.componentInstance;
@@ -105,5 +107,5 @@ describe('DashboardPageComponent', () => {
     ).remindTarget.set({ id: 'e2', fullName: 'Report' });
     await settle(fixture);
     http.verify();
-  });
+  }, 20_000);
 });

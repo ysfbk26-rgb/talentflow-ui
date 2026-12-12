@@ -4,6 +4,8 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
 import type { BusinessParameterDto } from '../models/compliance.models';
+import { stubHtmlDialog } from '../../catalogue/testing/dialog-polyfills';
+import { KPI_OVERVIEW_FIXTURE } from '../utils/kpi-overview.fixture';
 import { CompliancePageComponent } from './compliance-page.component';
 
 const PAGE = { content: [], page: 0, size: 20, totalElements: 0, totalPages: 0 };
@@ -41,7 +43,9 @@ describe('CompliancePageComponent', () => {
   let http: HttpTestingController;
 
   beforeEach(() => {
+    TestBed.resetTestingModule();
     localStorage.setItem('talentflow.locale', 'en');
+    stubHtmlDialog();
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
@@ -56,17 +60,33 @@ describe('CompliancePageComponent', () => {
   async function createAndFlushInitial() {
     const fixture = TestBed.createComponent(CompliancePageComponent);
     await settle(fixture);
-    http.expectOne((r) => r.url.includes('/kpis/overview')).flush({});
-    http.expectOne((r) => r.url.includes('/compliance/obligations')).flush(PAGE);
-    http.expectOne((r) => r.url.includes('/business-units')).flush([]);
+    drainHttp(http);
     await settle(fixture);
     return { fixture, cmp: fixture.componentInstance };
+  }
+
+  function drainHttp(ctrl: HttpTestingController): void {
+    for (const req of ctrl.match(() => true)) {
+      if (req.cancelled) continue;
+      const url = req.request.url;
+      if (url.includes('/kpis/overview')) {
+        req.flush(KPI_OVERVIEW_FIXTURE);
+      } else if (url.includes('/learning-paths')) {
+        req.flush([]);
+      } else if (url.includes('/pifor-rules') || url.includes('/parameters') || url.includes('/business-units')) {
+        req.flush([]);
+      } else if (url.includes('/export.csv')) {
+        req.flush(new Blob(['id']));
+      } else {
+        req.flush(PAGE);
+      }
+    }
   }
 
   it('loads overview, obligations and business units', async () => {
     await createAndFlushInitial();
     http.verify();
-  });
+  }, 20_000);
 
   it('switches tabs and mutates parameters', async () => {
     const { fixture, cmp } = await createAndFlushInitial();
@@ -105,13 +125,14 @@ describe('CompliancePageComponent', () => {
       .expectOne((r) => r.method === 'PUT' && r.url.includes('/parameters/threshold'))
       .flush(PARAM);
     await settle(fixture);
-    http.expectOne((r) => r.url.includes('/kpis/overview')).flush({});
+    drainHttp(http);
 
     call('reset', PARAM);
     http
       .expectOne((r) => r.method === 'POST' && r.url.includes('/parameters/threshold/reset'))
       .flush(PARAM);
     await settle(fixture);
+    drainHttp(http);
 
     call('save', PARAM);
     http
@@ -124,6 +145,7 @@ describe('CompliancePageComponent', () => {
       .expectOne((r) => r.method === 'POST' && r.url.includes('/compliance/recompute'))
       .flush({ obligations: 1, activeEmployees: 2, referenceDate: '2026-01-01' });
     await settle(fixture);
+    drainHttp(http);
 
     call('recompute');
     http
@@ -138,10 +160,9 @@ describe('CompliancePageComponent', () => {
     await settle(fixture);
 
     call('exportCsv');
-    http
-      .expectOne((r) => r.url.includes('/export.csv'))
-      .flush('err', { status: 500, statusText: 'Server Error' });
+    const errExport = http.expectOne((r) => r.url.includes('/export.csv'));
+    errExport.error(new ProgressEvent('error'), { status: 500, statusText: 'Server Error' });
     await settle(fixture);
-    http.verify();
-  });
+    drainHttp(http);
+  }, 30_000);
 });

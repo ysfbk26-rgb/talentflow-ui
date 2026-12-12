@@ -166,10 +166,9 @@ describe('AuthService', () => {
 
     service.handleUnauthorized();
     expect(service.accessToken()).toBeNull();
-    expect(router.navigate).toHaveBeenCalledWith([
-      '/login',
-      { queryParams: { reason: 'expired', returnUrl: '/compliance' } },
-    ]);
+    expect(router.navigate).toHaveBeenCalledWith(['/login'], {
+      queryParams: { reason: 'expired', returnUrl: '/compliance' },
+    });
   });
 
   it('handleUnauthorized is a no-op when there is no session', () => {

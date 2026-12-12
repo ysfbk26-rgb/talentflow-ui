@@ -1,0 +1,107 @@
+<div class="page">
+  <header class="page-header">
+    <div>
+      <h2 class="page-header__title">{{ t('directoryTitle') }}</h2>
+      <p class="page-header__subtitle">{{ subtitle() }}</p>
+    </div>
+  </header>
+
+  <app-card>
+    <div class="filters directory-filters">
+      <label class="field">
+        <span class="field__label">{{ t('category') }}</span>
+        <select class="select" [value]="categoryId()" (change)="onCategory($event)">
+          <option value="">{{ t('allCategories') }}</option>
+          @for (category of categories(); track category.id) {
+            <option [value]="category.id">{{ category.name }}</option>
+          }
+        </select>
+      </label>
+      <label class="field">
+        <span class="field__label">{{ t('skill') }}</span>
+        <select class="select" [value]="skillId()" (change)="onSkill($event)">
+          <option value="">{{ t('allSkills') }}</option>
+          @for (skill of skillOptions(); track skill.id) {
+            <option [value]="skill.id">{{ skill.name }}</option>
+          }
+        </select>
+      </label>
+      <label class="field">
+        <span class="field__label">{{ t('level') }}</span>
+        <select class="select" [value]="level()" (change)="onLevel($event)">
+          <option value="">{{ t('allLevels') }}</option>
+          @for (item of levels; track item) {
+            <option [value]="item">{{ levelLabel(item) }}</option>
+          }
+        </select>
+      </label>
+      <label class="field directory-filters__search">
+        <span class="field__label">{{ t('searchEmployee') }}</span>
+        <input
+          class="input"
+          type="search"
+          [value]="search()"
+          [placeholder]="t('searchEmployee')"
+          (input)="onSearch($event)"
+        />
+      </label>
+    </div>
+  </app-card>
+
+  @if (directory.error()) {
+    <div class="empty-state" role="alert">
+      <span class="empty-state__icon"><app-icon name="alert-triangle" [size]="22" /></span>
+      <h2 class="empty-state__title">{{ t('loadError') }}</h2>
+      <button type="button" class="btn btn--secondary btn--md" (click)="directory.reload()">
+        {{ t('retry') }}
+      </button>
+    </div>
+  } @else if (directory.isLoading() && !directory.hasValue()) {
+    <app-card>
+      <div class="stack"><span class="skeleton"></span><span class="skeleton"></span></div>
+    </app-card>
+  } @else {
+    <p class="text-secondary text-sm" role="status">
+      {{ t('employeesFound', { count: entries().length }) }}
+    </p>
+    @if (entries().length === 0) {
+      <div class="empty-state">
+        <span class="empty-state__icon"><app-icon name="search" [size]="22" /></span>
+        <p class="empty-state__message">{{ t('emptyDirectory') }}</p>
+      </div>
+    } @else {
+      <ul class="people">
+        @for (entry of entries(); track entry.employeeId) {
+          <li class="person">
+            <div class="person__head">
+              <span class="avatar">{{ entry.fullName.charAt(0) }}</span>
+              <div class="person__id">
+                <a class="person__name" [routerLink]="['/employees', entry.employeeId]">{{ entry.fullName }}</a>
+                <span class="text-secondary text-sm">
+                  {{ entry.jobTitle ?? '-' }}
+                  @if (entry.businessUnit) {
+                    · {{ entry.businessUnit }}
+                  }
+                </span>
+              </div>
+            </div>
+            <ul class="chips">
+              @for (skill of entry.skills; track skill.skillId) {
+                <li class="chip" [attr.data-level]="skill.proficiencyLevel" [attr.title]="skill.categoryName">
+                  {{ skill.skillName }}
+                  <span class="chip__level">{{ levelLabel(skill.proficiencyLevel) }}</span>
+                </li>
+              }
+            </ul>
+            <div class="person__foot">
+              <span class="text-muted text-sm">{{ t('lastReviewed') }}: {{ date(entry.skillsReviewedAt) }}</span>
+              <a class="person__link" [routerLink]="['/employees', entry.employeeId]">
+                {{ t('openProfile') }} <app-icon name="chevron-right" [size]="14" />
+              </a>
+            </div>
+          </li>
+        }
+      </ul>
+    }
+  }
+</div>

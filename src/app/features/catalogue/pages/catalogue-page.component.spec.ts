@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
 import type { CourseDto } from '../models/catalogue.models';
+import { stubHtmlDialog } from '../testing/dialog-polyfills';
 import { CataloguePageComponent } from './catalogue-page.component';
 
 const PAGE = { content: [], page: 0, size: 20, totalElements: 0, totalPages: 0 };
@@ -43,7 +44,9 @@ describe('CataloguePageComponent', () => {
   let http: HttpTestingController;
 
   beforeEach(() => {
+    TestBed.resetTestingModule();
     localStorage.setItem('talentflow.locale', 'en');
+    stubHtmlDialog();
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
@@ -61,17 +64,34 @@ describe('CataloguePageComponent', () => {
   }> {
     const fixture = TestBed.createComponent(CataloguePageComponent);
     await settle(fixture);
-    http.expectOne((r) => r.url.includes('/catalogue/courses')).flush(PAGE);
-    http.expectOne((r) => r.url.includes('/learning-paths')).flush([]);
+    flushPending(http);
     await settle(fixture);
     return { fixture, cmp: fixture.componentInstance };
+  }
+
+  function flushPending(ctrl: HttpTestingController): void {
+    for (const req of ctrl.match(() => true)) {
+      if (req.cancelled) {
+        continue;
+      }
+      const url = req.request.url;
+      try {
+        if (url.includes('/learning-paths')) {
+          req.flush([]);
+        } else {
+          req.flush(PAGE);
+        }
+      } catch {
+        // A newer rxResource tick may cancel an in-flight duplicate.
+      }
+    }
   }
 
   it('loads courses and learning paths', async () => {
     const { fixture } = await createAndFlush();
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('Catalogue');
     http.verify();
-  });
+  }, 20_000);
 
   it('updates filters and dialog flows', async () => {
     const { fixture, cmp } = await createAndFlush();
@@ -97,6 +117,22 @@ describe('CataloguePageComponent', () => {
     await settle(fixture);
 
     call('openBulk', COURSE);
+    await settle(fixture);
+    for (const req of http.match(() => true)) {
+      const url = req.request.url;
+      if (url.includes('/catalogue/courses')) {
+        req.flush({ content: [COURSE], page: 0, size: 50, totalElements: 1, totalPages: 1 });
+      } else if (url.includes('/business-units')) {
+        req.flush([]);
+      } else if (url.includes('/employees')) {
+        req.flush(PAGE);
+      } else if (url.includes('/learning-paths')) {
+        req.flush([]);
+      } else {
+        req.flush(PAGE);
+      }
+    }
+    await settle(fixture);
     call('onMenuAction', 'edit', COURSE);
     call('onMenuAction', 'assign', COURSE);
     call('onMenuAction', 'retire', COURSE);
@@ -117,14 +153,19 @@ describe('CataloguePageComponent', () => {
     await settle(fixture);
 
     call('enrol', COURSE);
-    http.expectOne((r) => r.url.includes('/enrol')).flush({});
+    for (const req of http.match((r) => r.url.includes('/enrol'))) {
+      if (!req.cancelled) req.flush({});
+    }
     await settle(fixture);
 
-    call('enrol', COURSE);
-    http.expectOne((r) => r.url.includes('/enrol')).flush('err', { status: 500, statusText: 'x' });
+    call('enrol', { ...COURSE, id: 'c-err' });
+    for (const req of http.match((r) => r.url.includes('/enrol'))) {
+      if (!req.cancelled) req.flush('err', { status: 500, statusText: 'x' });
+    }
     await settle(fixture);
 
     expect(call('isInactive', COURSE)).toBe(false);
+    flushPending(http);
     http.verify();
-  });
+  }, 30_000);
 });

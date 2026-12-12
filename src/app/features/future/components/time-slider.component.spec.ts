@@ -14,6 +14,10 @@ type SliderHost = {
 };
 
 describe('AppTimeSliderComponent', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   beforeEach(async () => {
     await TestBed.configureTestingModule({ imports: [AppTimeSliderComponent] }).compileComponents();
   });
@@ -38,12 +42,17 @@ describe('AppTimeSliderComponent', () => {
     const cmp = fixture.componentInstance as unknown as SliderHost;
     fixture.componentRef.setInput('timeline', MOCK_TIMELINE);
     await settle(fixture);
-    const before = cmp.rate();
-    cmp.toggleNudge();
-    expect(cmp.rate()).not.toBe(before);
-    vi.useFakeTimers();
-    cmp.play();
     cmp.onInput({ target: { value: '1' } } as unknown as Event);
-    vi.useRealTimers();
+    const baseline = cmp.rate();
+    cmp.toggleNudge();
+    expect(cmp.rate()).toBe(MOCK_TIMELINE.points[1].complianceRateNudged);
+    expect(cmp.rate()).not.toBe(baseline);
+    try {
+      vi.useFakeTimers();
+      cmp.play();
+      cmp.onInput({ target: { value: '0' } } as unknown as Event);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

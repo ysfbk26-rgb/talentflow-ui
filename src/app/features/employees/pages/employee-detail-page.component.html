@@ -201,6 +201,8 @@
           </dl>
         </app-card>
 
+        <app-employee-skills-card [skills]="skillRows()" [reviewedAt]="e.skillsReviewedAt" />
+
         <app-card [title]="'employees.contractHistory' | t" [padded]="false">
           <app-data-table
             [caption]="'employees.contractHistory' | t"

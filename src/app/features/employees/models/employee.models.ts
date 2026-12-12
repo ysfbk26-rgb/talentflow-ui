@@ -1,4 +1,4 @@
-import type { IsoDate, PageQuery, Uuid } from '../../../core/api/api.models';
+import type { IsoDate, IsoInstant, PageQuery, Uuid } from '../../../core/api/api.models';
 
 /** Mirrors organization.domain EmployeeType. */
 export type EmployeeType = 'INTERNAL' | 'EXTERNAL';
@@ -83,6 +83,19 @@ export interface EmployeeDetail {
   readonly active: boolean;
   readonly invited: boolean;
   readonly contractHistory: ContractHistoryEntry[];
+  /** Self-declared MySkills entries (optional so older payloads and fixtures stay valid). */
+  readonly skills?: EmployeeSkillRef[];
+  /** Last time the employee confirmed their skills; null until reviewed. */
+  readonly skillsReviewedAt?: IsoInstant | null;
+}
+
+/** EmployeeDtos.SkillRef - one declared skill on Employee 360. */
+export interface EmployeeSkillRef {
+  readonly skillId: Uuid;
+  readonly name: string;
+  readonly categoryId: Uuid;
+  readonly categoryName: string;
+  readonly proficiencyLevel: 'TRAINING' | 'PRACTICAL' | 'MASTER' | 'EXPERT';
 }
 
 /** Query params of GET /api/v1/employees. */

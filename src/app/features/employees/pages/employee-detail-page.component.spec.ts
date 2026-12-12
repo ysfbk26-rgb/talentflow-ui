@@ -19,6 +19,10 @@ const PROFILE = {
   active: true,
   invited: false,
   contractHistory: [],
+  skills: [
+    { skillId: 's1', name: 'Angular', categoryId: 'c1', categoryName: 'Frontend Development', proficiencyLevel: 'EXPERT' },
+  ],
+  skillsReviewedAt: null,
 };
 
 /** whenStable() would wait for the outstanding mock requests, so flush the effects and resources by hand. */
@@ -105,6 +109,8 @@ describe('EmployeeDetailPageComponent', () => {
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
     expect(text).toContain('Ada Lovelace');
     expect(text).toContain('Grace Hopper');
+    expect(text).toContain('Angular');
+    expect(text).toContain('Not reviewed yet');
     const values = Array.from(
       (fixture.nativeElement as HTMLElement).querySelectorAll('app-kpi-card .value'),
     ).map((el) => (el.textContent ?? '').replace(/\s+/g, ''));

@@ -98,6 +98,12 @@
             "coverageExclude": [
               "src/**/*.spec.ts"
             ],
+            "setupFiles": ["src/test-setup.ts"],
+            "runnerConfig": "vitest-base.config.ts",
+            "coverageThresholds": {
+              "statements": 70,
+              "lines": 70
+            },
             "coverageReporters": [
               "lcov",
               "text-summary",

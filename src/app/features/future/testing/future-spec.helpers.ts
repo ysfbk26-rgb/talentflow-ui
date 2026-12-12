@@ -1,4 +1,5 @@
 import { computed, signal } from '@angular/core';
+import { vi } from 'vitest';
 import type { AppRole, CurrentUserResponse } from '../../../core/auth/auth.models';
 import { AuthService } from '../../../core/auth/auth.service';
 import type {
@@ -12,7 +13,7 @@ import type {
 export async function settle(fixture: { detectChanges: () => void }): Promise<void> {
   for (let i = 0; i < 4; i++) {
     fixture.detectChanges();
-    await new Promise((r) => setTimeout(r));
+    await new Promise((r) => setTimeout(r, 0));
   }
 }
 

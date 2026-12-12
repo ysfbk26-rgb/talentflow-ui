@@ -6,49 +6,70 @@ import { ImportsPageComponent } from './imports-page.component';
 
 const PAGE = { content: [], page: 0, size: 20, totalElements: 0, totalPages: 0 };
 
-type Wide = Record<string, unknown>;
-
 async function settle(fixture: { detectChanges: () => void }): Promise<void> {
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 4; i++) {
     fixture.detectChanges();
-    await new Promise((r) => setTimeout(r, 0));
+    await new Promise((r) => setTimeout(r));
   }
 }
 
+function call(cmp: unknown, method: string, ...args: unknown[]): unknown {
+  return (cmp as Record<string, (...a: unknown[]) => unknown>)[method](...args);
+}
+
+function field(cmp: unknown, name: string): Record<string, unknown> {
+  return (cmp as Record<string, unknown>)[name] as Record<string, unknown>;
+}
+
+const isGetBatchList = (r: { method: string; url: string }) =>
+  r.method === 'GET' && /\/imports\/batches(\?|$)/.test(r.url);
+
 describe('ImportsPageComponent', () => {
+  let http: HttpTestingController;
+
   beforeEach(() => {
     localStorage.setItem('talentflow.locale', 'en');
+    HTMLDialogElement.prototype.showModal = vi.fn();
+    HTMLDialogElement.prototype.close = vi.fn();
+    TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     });
+    http = TestBed.inject(HttpTestingController);
   });
 
-  it('loads batches and source types', async () => {
+  async function createAndFlushInitial() {
     const fixture = TestBed.createComponent(ImportsPageComponent);
-    const http = TestBed.inject(HttpTestingController);
     await settle(fixture);
-    http.expectOne((r) => r.url.endsWith('/imports/batches')).flush(PAGE);
+    http.expectOne((r) => isGetBatchList(r)).flush(PAGE);
     http.expectOne((r) => r.url.endsWith('/imports/source-types')).flush(['CATALOGUE']);
     await settle(fixture);
+    return { fixture, cmp: fixture.componentInstance };
+  }
+
+  it('loads batches and source types', async () => {
+    await createAndFlushInitial();
     http.verify();
   });
 
   it('uploads a file and navigates to a batch', async () => {
-    const fixture = TestBed.createComponent(ImportsPageComponent);
-    const http = TestBed.inject(HttpTestingController);
+    const { fixture, cmp } = await createAndFlushInitial();
     const router = TestBed.inject(Router);
     const navigate = vi.spyOn(router, 'navigate');
-    const cmp = fixture.componentInstance as unknown as Wide;
-    await settle(fixture);
-    http.expectOne((r) => r.url.endsWith('/imports/batches')).flush(PAGE);
-    http.expectOne((r) => r.url.endsWith('/imports/source-types')).flush(['CATALOGUE']);
-    await settle(fixture);
 
-    cmp['openUpload']();
+    call(cmp, 'openUpload');
     const file = new File(['a,b'], 'data.csv', { type: 'text/csv' });
-    cmp['onFileSelected']({ target: { files: [file], value: '' } } as unknown as Event);
-    cmp['uploadForm'].patchValue({ sourceType: 'CATALOGUE', periodLabel: 'Q1' });
-    cmp['submitUpload']();
+    call(cmp, 'onFileSelected', {
+      target: {
+        files: { length: 1, 0: file, item: (index: number) => (index === 0 ? file : null) },
+        value: '',
+      },
+    } as unknown as Event);
+    (field(cmp, 'uploadForm') as { patchValue: (v: unknown) => void }).patchValue({
+      sourceType: 'CATALOGUE',
+      periodLabel: 'Q1',
+    });
+    call(cmp, 'submitUpload');
     http.expectOne((r) => r.method === 'POST' && r.url.includes('/imports/upload')).flush({
       id: 'b1',
       sourceType: 'CATALOGUE',
@@ -64,14 +85,14 @@ describe('ImportsPageComponent', () => {
       finishedAt: null,
     });
     await settle(fixture);
-    http.expectOne((r) => r.url.endsWith('/imports/batches')).flush(PAGE);
+    http.expectOne((r) => isGetBatchList(r)).flush(PAGE);
 
-    void cmp['openBatch']({ id: 'b1' } as never);
+    call(cmp, 'openBatch', { id: 'b1' });
     expect(navigate).toHaveBeenCalledWith(['/imports', 'batches', 'b1']);
 
-    cmp['onSourceFilter']({ target: { value: 'CATALOGUE' } } as Event);
+    call(cmp, 'onSourceFilter', { target: { value: 'CATALOGUE' } } as unknown as Event);
     await settle(fixture);
-    http.expectOne((r) => r.url.endsWith('/imports/batches')).flush(PAGE);
+    http.expectOne((r) => isGetBatchList(r)).flush(PAGE);
     http.verify();
   });
 });
