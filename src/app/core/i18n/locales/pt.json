@@ -198,8 +198,9 @@
     "signInAs": "Iniciar sessão como",
     "submit": "Iniciar sessão",
     "failed": "Falha ao iniciar sessão. Tente novamente.",
-    "demoTitle": "Contas de demonstração (dev)",
-    "demoHint": "A palavra-passe é a DEMO_PASSWORD da API (predefinição de dev {{password}})."
+    "demoTitle": "Contas de demonstração",
+    "demoHint": "A palavra-passe é a DEMO_PASSWORD da API (predefinição de dev {{password}}).",
+    "demoHintShared": "Escolha uma conta e introduza a palavra-passe de demonstração que recebeu."
   },
   "errors": {
     "api": {

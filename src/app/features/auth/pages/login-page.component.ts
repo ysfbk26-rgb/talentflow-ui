@@ -1,14 +1,25 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
+import { HttpClient, HttpContext } from '@angular/common/http';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  PLATFORM_ID,
+  computed,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { finalize } from 'rxjs';
 import { ApiError } from '../../../core/api/api-error';
+import { SKIP_AUTH, SKIP_ERROR_TOAST } from '../../../core/api/http-context';
 import { APP_ROLES, AppRole } from '../../../core/auth/auth.models';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { LanguageSwitcherComponent } from '../../../shared/components/language-switcher/language-switcher.component';
 import { AuthService } from '../../../core/auth/auth.service';
-import { APP_ENVIRONMENT } from '../../../core/config/api.config';
+import { API_BASE_URL, APP_ENVIRONMENT } from '../../../core/config/api.config';
 import { ThemeService } from '../../../core/theme/theme.service';
 import { AppButtonComponent } from '../../../shared/ui/button/button.component';
 import { AppIconComponent } from '../../../shared/ui/icon/icon.component';
@@ -38,7 +49,10 @@ export class LoginPageComponent {
   private readonly i18n = inject(I18nService);
 
   protected readonly roles = APP_ROLES;
-  protected readonly demoAccounts = inject(APP_ENVIRONMENT).showDemoAccounts ? DEMO_ACCOUNTS : [];
+  /** Dev builds always show the demo picker; production asks the API (hackathon demo mode). */
+  protected readonly devDemo = inject(APP_ENVIRONMENT).showDemoAccounts;
+  private readonly demoEnabled = signal(this.devDemo);
+  protected readonly demoAccounts = computed(() => (this.demoEnabled() ? DEMO_ACCOUNTS : []));
 
   protected readonly form = inject(NonNullableFormBuilder).group({
     email: ['', [Validators.required, Validators.email, Validators.maxLength(320)]],
@@ -54,6 +68,15 @@ export class LoginPageComponent {
     return error === 'failed' ? this.i18n.t('login.failed') : error;
   });
   protected readonly sessionExpired = computed(() => this.reason() === 'expired');
+
+  constructor() {
+    if (!this.devDemo && isPlatformBrowser(inject(PLATFORM_ID))) {
+      const context = new HttpContext().set(SKIP_AUTH, true).set(SKIP_ERROR_TOAST, true);
+      inject(HttpClient)
+        .get<{ enabled: boolean }>(inject(API_BASE_URL) + '/auth/demo', { context })
+        .subscribe({ next: (res) => this.demoEnabled.set(res.enabled === true), error: () => undefined });
+    }
+  }
 
   protected showError(name: 'email' | 'password'): boolean {
     const control = this.form.controls[name];
