@@ -90,7 +90,17 @@ export class ThemeService {
         this.current.set(event.matches ? 'dark' : 'light');
       }
     };
-    query.addEventListener('change', listener);
-    this.destroyRef.onDestroy(() => query.removeEventListener('change', listener));
+    if (typeof query.addEventListener === 'function') {
+      query.addEventListener('change', listener);
+      this.destroyRef.onDestroy(() => query.removeEventListener('change', listener));
+      return;
+    }
+    // jsdom's matchMedia, and older browsers, only expose the legacy listener pair.
+    const legacy = query as MediaQueryList & {
+      addListener?: (listener: (event: MediaQueryListEvent) => void) => void;
+      removeListener?: (listener: (event: MediaQueryListEvent) => void) => void;
+    };
+    legacy.addListener?.(listener);
+    this.destroyRef.onDestroy(() => legacy.removeListener?.(listener));
   }
 }
