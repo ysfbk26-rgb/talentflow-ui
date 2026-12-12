@@ -246,6 +246,10 @@ export interface CareerPathDto {
   canSend: boolean;
   assumptions: string[];
   method: string;
+  /** Who mapped the goal to a role: Claude, keyword matching, or none (skills named in the goal). */
+  goalMatchedBy: 'CLAUDE' | 'KEYWORDS' | 'NONE';
+  /** How the story was written, for the "How I know" panel. */
+  storyGrounding: AiGrounding | null;
 }
 
 export interface SendResultDto {
