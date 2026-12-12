@@ -91,9 +91,17 @@
         "test": {
           "builder": "@angular/build:unit-test",
           "options": {
+            "coverageInclude": [
+              "src/app/**/*.ts",
+              "src/app/**/*.html"
+            ],
+            "coverageExclude": [
+              "src/**/*.spec.ts"
+            ],
             "coverageReporters": [
               "lcov",
-              "text"
+              "text-summary",
+              "json-summary"
             ]
           }
         }
