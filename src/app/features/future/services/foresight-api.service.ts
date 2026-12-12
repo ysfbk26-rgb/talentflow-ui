@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import { API_BASE_URL } from '../../../core/config/api.config';
 import type {
   ActResultDto,
+  BriefDto,
   CareerPathDto,
   CareerPathRequest,
   CareerStartDto,
@@ -25,6 +26,11 @@ export class ForesightApiService {
 
   timeline(): Observable<TimelineDto> {
     return this.http.get<TimelineDto>(this.baseUrl + '/ai/foresight/timeline');
+  }
+
+  /** Spoken brief written by Claude from the foresight facts (rule-based sentences as fallback). */
+  brief(): Observable<BriefDto> {
+    return this.http.get<BriefDto>(this.baseUrl + '/ai/foresight/brief');
   }
 
   nudge(): Observable<ActResultDto> {
