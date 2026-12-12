@@ -92,3 +92,30 @@ export interface EmployeeQuery extends PageQuery {
   businessUnitId?: Uuid;
   status?: EmployeeStatusFilter;
 }
+
+/** Mirrors imports.service.EmployeeActivityDtos.ActivityStatus (derived from progress / time spent / completion). */
+export type ActivityStatus = 'COMPLETED' | 'IN_PROGRESS' | 'NOT_STARTED';
+
+/** EmployeeActivityDtos.EmployeeActivityDto - items of GET /api/v1/employees/{id}/activities. */
+export interface EmployeeActivity {
+  readonly id: Uuid;
+  readonly courseId: Uuid | null;
+  readonly courseCode: string | null;
+  readonly courseTitle: string | null;
+  readonly courseCategory: string | null;
+  readonly contentType: string | null;
+  readonly status: ActivityStatus;
+  readonly completionDate: IsoDate | null;
+  readonly startDate: IsoDate | null;
+  readonly progressPercent: number | null;
+  readonly hours: number | null;
+  readonly estimatedHours: number | null;
+  readonly successFlag: string | null;
+  readonly provider: string | null;
+  readonly sourceSystem: 'PROVIDER_EXTRACT' | 'SUPPLEMENTARY';
+}
+
+/** Query params of GET /api/v1/employees/{id}/activities. */
+export interface ActivityQuery extends PageQuery {
+  status?: ActivityStatus;
+}

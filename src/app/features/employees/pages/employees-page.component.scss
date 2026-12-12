@@ -4,3 +4,8 @@
   gap: var(--space-3);
   min-width: 220px;
 }
+
+.actions {
+  justify-content: flex-end;
+  flex-wrap: nowrap;
+}

@@ -1,0 +1,455 @@
+<div class="page">
+  <div class="cluster back-bar">
+    <a appButton variant="ghost" size="sm" routerLink="/employees">
+      <app-icon name="arrow-left" [size]="16" />
+      {{ 'employeeDetail.back' | t }}
+    </a>
+  </div>
+
+  @if (profile.isLoading() && !profile.hasValue()) {
+    <app-card>
+      <div class="stack">
+        <span class="skeleton"></span><span class="skeleton"></span><span class="skeleton"></span>
+      </div>
+    </app-card>
+  } @else if (notAvailable()) {
+    <div class="empty-state" role="alert">
+      <span class="empty-state__icon"><app-icon name="lock" [size]="22" /></span>
+      <h2 class="empty-state__title">{{ 'employeeDetail.notAvailableTitle' | t }}</h2>
+      <p class="empty-state__message">{{ 'employeeDetail.notAvailableMessage' | t }}</p>
+      <a appButton variant="secondary" routerLink="/employees">{{ 'employeeDetail.back' | t }}</a>
+    </div>
+  } @else if (profile.error()) {
+    <div class="empty-state" role="alert">
+      <span class="empty-state__icon"><app-icon name="alert-triangle" [size]="22" /></span>
+      <h2 class="empty-state__title">{{ 'employeeDetail.loadErrorTitle' | t }}</h2>
+      <p class="empty-state__message">{{ 'employeeDetail.loadErrorMessage' | t }}</p>
+      <button appButton variant="secondary" type="button" (click)="profile.reload()">
+        {{ 'employeeDetail.retry' | t }}
+      </button>
+    </div>
+  } @else if (profile.hasValue()) {
+    @let e = profile.value();
+
+    <section class="hero" [attr.aria-label]="e.fullName">
+      <span class="avatar hero__avatar">{{ initials(e.fullName) }}</span>
+      <div class="hero__main">
+        <div class="cluster">
+          <h2 class="hero__name">{{ e.fullName }}</h2>
+          <app-status-pill [status]="e.active ? 'ACTIVE' : 'INACTIVE'" />
+          @if (e.employeeType) {
+            <app-badge [tone]="e.employeeType === 'EXTERNAL' ? 'warning' : 'info'">{{
+              e.employeeType
+            }}</app-badge>
+          }
+        </div>
+        <p class="hero__line">
+          {{ e.jobTitle ?? '-' }}
+          @if (e.seniority) {
+            · {{ e.seniority }}
+          }
+        </p>
+        <p class="hero__line text-secondary">
+          {{ e.businessUnit?.name ?? '-' }}
+          @if (e.teamName) {
+            · {{ e.teamName }}
+          }
+        </p>
+        @if (e.manager; as manager) {
+          <p class="hero__line text-secondary">
+            {{ 'common.manager' | t }}:
+            @if (canOpenManager()) {
+              <a class="link" [routerLink]="['/employees', manager.id]">{{ manager.fullName }}</a>
+            } @else {
+              {{ manager.fullName }}
+            }
+          </p>
+        } @else if (e.managerEmail) {
+          <p class="hero__line text-secondary">{{ 'common.manager' | t }}: {{ e.managerEmail }}</p>
+        }
+      </div>
+      @if (canRemind()) {
+        <button
+          appButton
+          variant="secondary"
+          type="button"
+          (click)="remindTarget.set({ id: e.id, fullName: e.fullName })"
+        >
+          {{ 'common.sendReminder' | t }}
+        </button>
+      }
+    </section>
+
+    <div class="grid grid--kpis">
+      <app-kpi-card
+        [label]="'employeeDetail.kpi.complianceRate' | t"
+        [value]="complianceRate()"
+        [suffix]="complianceRate() === null ? '' : '%'"
+        [hint]="summary.error() ? ('employeeDetail.sectionUnavailable' | t) : complianceHint()"
+        [tone]="complianceTone()"
+        [loading]="summary.isLoading()"
+        icon="shield-check"
+      />
+      <app-kpi-card
+        [label]="'employeeDetail.kpi.finishedCourses' | t"
+        [value]="finishedCount()"
+        [hint]="'employeeDetail.kpi.finishedCoursesHint' | t"
+        tone="success"
+        [loading]="finished.isLoading()"
+        icon="check-circle"
+      />
+      <app-kpi-card
+        [label]="'employeeDetail.kpi.overdue' | t"
+        [value]="overdueCount()"
+        [hint]="'employeeDetail.kpi.overdueHint' | t"
+        [tone]="(overdueCount() ?? 0) > 0 ? 'danger' : 'neutral'"
+        [loading]="summary.isLoading()"
+        icon="alert-triangle"
+      />
+      <app-kpi-card
+        [label]="'employeeDetail.kpi.validCertifications' | t"
+        [value]="validCertifications()"
+        [hint]="'employeeDetail.kpi.validCertificationsHint' | t"
+        tone="primary"
+        [loading]="certifications.isLoading()"
+        icon="book-open"
+      />
+    </div>
+
+    <div class="cluster tabs" role="tablist" [attr.aria-label]="'employeeDetail.tabsLabel' | t">
+      @for (item of tabs; track item) {
+        <button
+          appButton
+          size="sm"
+          type="button"
+          role="tab"
+          [variant]="tab() === item ? 'primary' : 'ghost'"
+          [attr.aria-selected]="tab() === item"
+          (click)="selectTab(item)"
+        >
+          {{ tabLabel(item) }}
+        </button>
+      }
+    </div>
+
+    @switch (tab()) {
+      @case ('overview') {
+        <app-card [title]="'employeeDetail.overview.title' | t">
+          <dl class="detail-list">
+            <div>
+              <dt>{{ 'employeeDetail.overview.klxEmail' | t }}</dt>
+              <dd>{{ e.emailKlx ?? e.email ?? '-' }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'employeeDetail.overview.secondaryEmail' | t }}</dt>
+              <dd>{{ e.clientEmail ?? (e.emailKlx ? e.email : null) ?? '-' }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'employeeDetail.overview.internalCode' | t }}</dt>
+              <dd class="mono">{{ e.internalKlxCode ?? '-' }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'employeeDetail.overview.externalCode' | t }}</dt>
+              <dd class="mono">{{ e.externalKlxCode ?? '-' }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'common.type' | t }}</dt>
+              <dd>{{ e.employeeType ?? '-' }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'employees.organization' | t }}</dt>
+              <dd>{{ e.organization ?? '-' }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'employeeDetail.overview.seniority' | t }}</dt>
+              <dd>{{ e.seniority ?? '-' }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'employeeDetail.overview.profile' | t }}</dt>
+              <dd>{{ e.profile ?? '-' }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'employeeDetail.overview.hrRole' | t }}</dt>
+              <dd>{{ e.hrRole ?? '-' }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'employees.entryDate' | t }}</dt>
+              <dd>{{ date(e.entryDate) }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'employeeDetail.overview.internalizationDate' | t }}</dt>
+              <dd>{{ date(e.internalizationDate) }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'employeeDetail.overview.leaveDate' | t }}</dt>
+              <dd>{{ date(e.leaveDate) }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'employeeDetail.overview.secondaryUnits' | t }}</dt>
+              <dd>
+                @for (unit of e.secondaryBusinessUnits; track unit.id; let last = $last) {
+                  {{ unit.name }}{{ last ? '' : ', ' }}
+                } @empty {
+                  -
+                }
+              </dd>
+            </div>
+            <div>
+              <dt>{{ 'employees.directReports' | t }}</dt>
+              <dd>{{ e.directReportCount }}</dd>
+            </div>
+          </dl>
+        </app-card>
+
+        <app-card [title]="'employees.contractHistory' | t" [padded]="false">
+          <app-data-table
+            [caption]="'employees.contractHistory' | t"
+            [rows]="historyRows()"
+            [columns]="historyColumns()"
+            [searchable]="false"
+            [pageSize]="5"
+            [pageSizeOptions]="[5, 10, 20]"
+            [emptyTitle]="'employeeDetail.overview.noHistory' | t"
+            [bordered]="false"
+          />
+        </app-card>
+      }
+
+      @case ('courses') {
+        <app-card
+          [title]="'employeeDetail.courses.title' | t"
+          [subtitle]="'employeeDetail.courses.subtitle' | t"
+          [padded]="false"
+        >
+          <div
+            class="filter-bar cluster"
+            role="group"
+            [attr.aria-label]="'employeeDetail.courses.filter' | t"
+          >
+            @for (f of filters; track f) {
+              <button
+                appButton
+                size="sm"
+                type="button"
+                [variant]="activityQuery().status === f ? 'primary' : 'ghost'"
+                [attr.aria-pressed]="activityQuery().status === f"
+                (click)="setFilter(f)"
+              >
+                {{ 'employeeDetail.courses.filters.' + f | t }}
+              </button>
+            }
+          </div>
+          @if (activities.error()) {
+            <p class="alert alert--info" role="status">
+              {{ 'employeeDetail.sectionUnavailable' | t }}
+            </p>
+          }
+          <app-data-table
+            mode="server"
+            [caption]="'employeeDetail.courses.title' | t"
+            [rows]="activityRows()"
+            [columns]="activityColumns()"
+            [loading]="activities.isLoading()"
+            [totalItems]="activityTotal()"
+            [pageIndex]="activityQuery().page"
+            [pageSize]="activityQuery().size"
+            [pageSizeOptions]="[10, 20, 50]"
+            [searchable]="false"
+            [emptyTitle]="'employeeDetail.courses.emptyTitle' | t"
+            [emptyMessage]="'employeeDetail.courses.emptyMessage' | t"
+            [bordered]="false"
+            (queryChange)="onActivityQuery($event)"
+          >
+            <ng-template appCell="course" [appCellOf]="activityRows()" let-a>
+              <span class="cell-primary">{{ a.courseTitle ?? '-' }}</span>
+              <span class="cell-secondary">
+                {{ a.courseCode ?? a.contentType ?? '-' }}
+                @if (a.courseCategory) {
+                  · {{ a.courseCategory }}
+                }
+              </span>
+            </ng-template>
+            <ng-template appCell="status" [appCellOf]="activityRows()" let-a>
+              <app-status-pill [status]="a.status" />
+            </ng-template>
+          </app-data-table>
+        </app-card>
+      }
+
+      @case ('compliance') {
+        <app-card
+          [title]="'employeeDetail.compliance.obligationsTitle' | t"
+          [subtitle]="'employeeDetail.compliance.obligationsSubtitle' | t"
+          [padded]="false"
+        >
+          @if (summary.error()) {
+            <p class="alert alert--info" role="status">
+              {{ 'employeeDetail.sectionUnavailable' | t }}
+            </p>
+          }
+          <app-data-table
+            [caption]="'employeeDetail.compliance.obligationsTitle' | t"
+            [rows]="obligationRows()"
+            [columns]="obligationColumns()"
+            [loading]="summary.isLoading()"
+            [searchable]="false"
+            [emptyTitle]="'employeeDetail.compliance.noObligations' | t"
+            [bordered]="false"
+          >
+            <ng-template appCell="subject" [appCellOf]="obligationRows()" let-o>
+              <span class="cell-primary">{{
+                o.course?.title ?? o.certification?.name ?? '-'
+              }}</span>
+              <span class="cell-secondary">
+                {{ o.course?.courseCode ?? o.certification?.certificationCode ?? '-' }}
+                @if (o.piforCode) {
+                  · {{ o.piforCode }}
+                }
+              </span>
+            </ng-template>
+            <ng-template appCell="trainingStatus" [appCellOf]="obligationRows()" let-o>
+              <app-status-pill [status]="o.trainingStatus" />
+            </ng-template>
+            <ng-template appCell="complianceStatus" [appCellOf]="obligationRows()" let-o>
+              <app-status-pill [status]="o.complianceStatus" />
+            </ng-template>
+          </app-data-table>
+        </app-card>
+
+        <app-card [title]="'employeeDetail.compliance.pathsTitle' | t">
+          @if (summary.isLoading()) {
+            <span class="skeleton"></span>
+          } @else {
+            <ul class="paths">
+              @for (p of pathRows(); track p.assignmentId) {
+                <li class="path">
+                  <div class="path__head">
+                    <div>
+                      <span class="cell-primary">{{ p.pathName }}</span>
+                      <span class="cell-secondary">
+                        {{
+                          'employeeDetail.compliance.pathModules'
+                            | t: { done: p.mandatoryCompleted, total: p.mandatoryTotal }
+                        }}
+                      </span>
+                    </div>
+                    <app-status-pill
+                      [status]="p.overdue ? 'NON_COMPLIANT' : p.status"
+                      [label]="p.overdue ? ('employeeDetail.compliance.overdue' | t) : undefined"
+                    />
+                  </div>
+                  <div
+                    class="progress"
+                    role="progressbar"
+                    [attr.aria-valuenow]="progress(p.progressPercent)"
+                    aria-valuemin="0"
+                    aria-valuemax="100"
+                  >
+                    <span
+                      class="progress__bar"
+                      [style.width.%]="progress(p.progressPercent)"
+                    ></span>
+                  </div>
+                </li>
+              } @empty {
+                <li class="text-muted">{{ 'employeeDetail.compliance.noPaths' | t }}</li>
+              }
+            </ul>
+          }
+        </app-card>
+
+        <app-card [title]="'employeeDetail.compliance.assignmentsTitle' | t" [padded]="false">
+          @if (assignments.error()) {
+            <p class="alert alert--info" role="status">
+              {{ 'employeeDetail.sectionUnavailable' | t }}
+            </p>
+          }
+          <app-data-table
+            [caption]="'employeeDetail.compliance.assignmentsTitle' | t"
+            [rows]="assignmentRows()"
+            [columns]="assignmentColumns()"
+            [loading]="assignments.isLoading()"
+            [searchable]="false"
+            [emptyTitle]="'employeeDetail.compliance.noAssignments' | t"
+            [bordered]="false"
+          >
+            <ng-template appCell="course" [appCellOf]="assignmentRows()" let-a>
+              <span class="cell-primary">{{ a.course.title }}</span>
+              <span class="cell-secondary"
+                >{{ a.course.courseCode }} · {{ a.course.provider }}</span
+              >
+            </ng-template>
+            <ng-template appCell="status" [appCellOf]="assignmentRows()" let-a>
+              <app-status-pill [status]="a.status" />
+            </ng-template>
+          </app-data-table>
+        </app-card>
+      }
+
+      @case ('certifications') {
+        <app-card [title]="'certifications.title' | t" [padded]="false">
+          @if (certifications.error()) {
+            <p class="alert alert--info" role="status">
+              {{ 'employeeDetail.sectionUnavailable' | t }}
+            </p>
+          }
+          <app-data-table
+            [caption]="'certifications.title' | t"
+            [rows]="certificationRows()"
+            [columns]="certificationColumns()"
+            [loading]="certifications.isLoading()"
+            [searchable]="false"
+            [emptyTitle]="'employeeDetail.certifications.emptyTitle' | t"
+            [emptyMessage]="'employeeDetail.certifications.emptyMessage' | t"
+            [bordered]="false"
+          >
+            <ng-template appCell="validationState" [appCellOf]="certificationRows()" let-c>
+              <app-status-pill [status]="c.validationState" />
+            </ng-template>
+            <ng-template appCell="expiryStatus" [appCellOf]="certificationRows()" let-c>
+              <app-status-pill [status]="c.expiryStatus" />
+            </ng-template>
+            <ng-template appCell="roleRelevant" [appCellOf]="certificationRows()" let-c>
+              <app-badge [tone]="c.roleRelevant ? 'success' : 'neutral'">{{
+                (c.roleRelevant ? 'certifications.relevant' : 'certifications.notRelevant') | t
+              }}</app-badge>
+            </ng-template>
+          </app-data-table>
+        </app-card>
+      }
+
+      @case ('requests') {
+        <app-card [title]="'requests.title' | t" [padded]="false">
+          @if (requests.error()) {
+            <p class="alert alert--info" role="status">
+              {{ 'employeeDetail.sectionUnavailable' | t }}
+            </p>
+          }
+          <app-data-table
+            [caption]="'requests.title' | t"
+            [rows]="requestRows()"
+            [columns]="requestColumns()"
+            [loading]="requests.isLoading()"
+            [searchable]="false"
+            [emptyTitle]="'employeeDetail.requests.emptyTitle' | t"
+            [emptyMessage]="'employeeDetail.requests.emptyMessage' | t"
+            [bordered]="false"
+          >
+            <ng-template appCell="title" [appCellOf]="requestRows()" let-r>
+              <span class="cell-primary">{{ r.title ?? r.courseCode ?? '-' }}</span>
+              <span class="cell-secondary">{{ r.courseCode ?? r.subjectType }}</span>
+            </ng-template>
+            <ng-template appCell="costEur" [appCellOf]="requestRows()" let-r>
+              <span class="tabular">{{ money(r.costEur, r.currency) }}</span>
+            </ng-template>
+            <ng-template appCell="state" [appCellOf]="requestRows()" let-r>
+              <app-status-pill [status]="r.state" />
+            </ng-template>
+          </app-data-table>
+        </app-card>
+      }
+    }
+
+    <app-remind-dialog [target]="remindTarget()" (closed)="remindTarget.set(null)" />
+  }
+</div>

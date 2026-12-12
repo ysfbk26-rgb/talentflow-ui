@@ -583,7 +583,91 @@
     "directReports": "Subordinados diretos",
     "entryDate": "Data de entrada",
     "contractHistory": "Histórico contratual",
-    "records": "{{count}} registo(s)"
+    "records": "{{count}} registo(s)",
+    "viewProfile": "Ver perfil"
+  },
+  "employeeDetail": {
+    "back": "Voltar aos colaboradores",
+    "notAvailableTitle": "Colaborador indisponível",
+    "notAvailableMessage": "Este colaborador não existe ou está fora do seu âmbito. Só pode abrir as pessoas que o seu perfil pode consultar.",
+    "loadErrorTitle": "Não foi possível carregar este perfil",
+    "loadErrorMessage": "Ocorreu um erro ao carregar o colaborador. Tente novamente.",
+    "retry": "Tentar novamente",
+    "sectionUnavailable": "Esta secção não está disponível para o seu perfil ou não foi possível carregá-la.",
+    "tabsLabel": "Secções do colaborador",
+    "kpi": {
+      "complianceRate": "Taxa de conformidade",
+      "complianceRateHint": "{{compliant}} de {{total}} obrigações em conformidade",
+      "finishedCourses": "Cursos concluídos",
+      "finishedCoursesHint": "Atividades de formação concluídas",
+      "overdue": "Obrigações em atraso",
+      "overdueHint": "Data-limite ultrapassada e não concluídas",
+      "validCertifications": "Certificações válidas",
+      "validCertificationsHint": "Validadas e não expiradas"
+    },
+    "tabs": {
+      "overview": "Resumo",
+      "courses": "Cursos e histórico",
+      "compliance": "Conformidade e atribuições",
+      "certifications": "Certificações",
+      "requests": "Pedidos de formação"
+    },
+    "overview": {
+      "title": "Contacto e dados de RH",
+      "klxEmail": "Email KLX",
+      "secondaryEmail": "Email secundário / cliente",
+      "internalCode": "Código KLX interno",
+      "externalCode": "Código KLX externo",
+      "seniority": "Senioridade",
+      "profile": "Perfil",
+      "hrRole": "Função RH",
+      "internalizationDate": "Data de internalização",
+      "leaveDate": "Data de saída",
+      "secondaryUnits": "Unidades de negócio secundárias",
+      "period": "Período",
+      "noHistory": "Sem histórico contratual registado"
+    },
+    "courses": {
+      "title": "Histórico de formação",
+      "subtitle": "Cursos que este colaborador frequentou, do mais recente ao mais antigo.",
+      "filter": "Filtrar por progresso",
+      "filters": {
+        "ALL": "Todos",
+        "COMPLETED": "Concluídos",
+        "IN_PROGRESS": "Em curso"
+      },
+      "completedOn": "Concluído em",
+      "hours": "Horas",
+      "emptyTitle": "Sem atividade de formação",
+      "emptyMessage": "Nenhuma atividade de curso corresponde a este filtro para este colaborador."
+    },
+    "compliance": {
+      "obligationsTitle": "Obrigações de formação",
+      "obligationsSubtitle": "PIFOR e atribuições obrigatórias, com datas-limite e estado.",
+      "noObligations": "Sem obrigações para este colaborador",
+      "completionDate": "Data de conclusão",
+      "pathsTitle": "Percursos de aprendizagem",
+      "pathModules": "{{done}} de {{total}} módulos obrigatórios concluídos",
+      "noPaths": "Nenhum percurso de aprendizagem atribuído.",
+      "overdue": "Em atraso",
+      "assignmentsTitle": "Atribuições de cursos",
+      "noAssignments": "Sem atribuições de cursos",
+      "assignedOn": "Atribuído em"
+    },
+    "certifications": {
+      "expiry": "Validade",
+      "emptyTitle": "Sem certificações",
+      "emptyMessage": "Este colaborador não tem certificações registadas."
+    },
+    "requests": {
+      "emptyTitle": "Sem pedidos de formação",
+      "emptyMessage": "Este colaborador não tem pedidos de formação visíveis para si."
+    },
+    "source": {
+      "PIFOR": "PIFOR",
+      "MANDATORY_ASSIGNMENT": "Atribuição obrigatória",
+      "CERTIFICATION": "Certificação"
+    }
   },
   "ifcam": {
     "title": "Sincronização IFCAM",

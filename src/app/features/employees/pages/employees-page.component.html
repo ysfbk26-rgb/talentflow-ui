@@ -22,7 +22,7 @@
     [pageSize]="query().size ?? 20"
     [pageSizeOptions]="[10, 20, 50, 100]"
     [rowClickable]="true"
-    (rowClick)="selected.set($event)"
+    (rowClick)="openEmployee($event)"
     (queryChange)="onQueryChange($event)"
   >
     <div table-actions class="filters">
@@ -59,93 +59,33 @@
       <app-status-pill [status]="employee.active ? 'ACTIVE' : 'INACTIVE'" />
     </ng-template>
     <ng-template appCell="actions" [appCellOf]="rows()" let-employee>
-      @if (canRemind(employee)) {
+      <div class="cluster actions">
         <button
           appButton
           size="sm"
-          variant="ghost"
+          variant="secondary"
           type="button"
-          (click)="
-            $event.stopPropagation();
-            remindTarget.set({ id: employee.id, fullName: employee.fullName })
-          "
+          (click)="$event.stopPropagation(); openEmployee(employee)"
         >
-          {{ 'common.sendReminder' | t }}
+          {{ 'employees.viewProfile' | t }}
         </button>
-      }
+        @if (canRemind(employee)) {
+          <button
+            appButton
+            size="sm"
+            variant="ghost"
+            type="button"
+            (click)="
+              $event.stopPropagation();
+              remindTarget.set({ id: employee.id, fullName: employee.fullName })
+            "
+          >
+            {{ 'common.sendReminder' | t }}
+          </button>
+        }
+      </div>
     </ng-template>
   </app-data-table>
-
-  <app-modal
-    size="lg"
-    [open]="selected() !== null"
-    [title]="selected()?.fullName ?? ('common.employee' | t)"
-    (closed)="selected.set(null)"
-  >
-    @if (detail.isLoading()) {
-      <div class="stack">
-        <span class="skeleton"></span><span class="skeleton"></span><span class="skeleton"></span>
-      </div>
-    } @else if (detail.hasValue() && detail.value(); as e) {
-      <dl class="detail-list">
-        <div>
-          <dt>{{ 'common.email' | t }}</dt>
-          <dd>{{ e.emailKlx ?? e.email ?? '-' }}</dd>
-        </div>
-        <div>
-          <dt>{{ 'common.type' | t }}</dt>
-          <dd>{{ e.employeeType ?? '-' }}</dd>
-        </div>
-        <div>
-          <dt>{{ 'employees.klxCodes' | t }}</dt>
-          <dd class="mono">{{ e.internalKlxCode ?? '-' }} / {{ e.externalKlxCode ?? '-' }}</dd>
-        </div>
-        <div>
-          <dt>{{ 'employees.organization' | t }}</dt>
-          <dd>{{ e.organization ?? '-' }}</dd>
-        </div>
-        <div>
-          <dt>{{ 'common.businessUnit' | t }}</dt>
-          <dd>{{ e.businessUnit?.name ?? '-' }}</dd>
-        </div>
-        <div>
-          <dt>{{ 'common.team' | t }}</dt>
-          <dd>{{ e.teamName ?? '-' }}</dd>
-        </div>
-        <div>
-          <dt>{{ 'common.jobTitle' | t }}</dt>
-          <dd>{{ e.jobTitle ?? '-' }}</dd>
-        </div>
-        <div>
-          <dt>{{ 'employees.roleSeniority' | t }}</dt>
-          <dd>{{ e.hrRole ?? '-' }} · {{ e.seniority ?? '-' }}</dd>
-        </div>
-        <div>
-          <dt>{{ 'common.manager' | t }}</dt>
-          <dd>{{ e.manager?.fullName ?? e.managerEmail ?? '-' }}</dd>
-        </div>
-        <div>
-          <dt>{{ 'employees.directReports' | t }}</dt>
-          <dd>{{ e.directReportCount }}</dd>
-        </div>
-        <div>
-          <dt>{{ 'employees.entryDate' | t }}</dt>
-          <dd>{{ e.entryDate ? (e.entryDate | date: 'mediumDate' : undefined : i18n.locale()) : '-' }}</dd>
-        </div>
-        <div>
-          <dt>{{ 'common.status' | t }}</dt>
-          <dd><app-status-pill [status]="e.active ? 'ACTIVE' : 'INACTIVE'" /></dd>
-        </div>
-        <div>
-          <dt>{{ 'employees.contractHistory' | t }}</dt>
-          <dd>{{ 'employees.records' | t: { count: e.contractHistory.length } }}</dd>
-        </div>
-      </dl>
-    }
-    <button modal-footer appButton variant="secondary" type="button" (click)="selected.set(null)">
-      {{ 'common.close' | t }}
-    </button>
-  </app-modal>
 
   <app-remind-dialog [target]="remindTarget()" (closed)="remindTarget.set(null)" />
 </div>

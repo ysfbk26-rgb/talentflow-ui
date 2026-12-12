@@ -583,7 +583,91 @@
     "directReports": "Direct reports",
     "entryDate": "Entry date",
     "contractHistory": "Contract history",
-    "records": "{{count}} record(s)"
+    "records": "{{count}} record(s)",
+    "viewProfile": "View profile"
+  },
+  "employeeDetail": {
+    "back": "Back to employees",
+    "notAvailableTitle": "Employee not available",
+    "notAvailableMessage": "This employee does not exist or is outside your scope. You can only open the people your role is allowed to see.",
+    "loadErrorTitle": "Could not load this profile",
+    "loadErrorMessage": "Something went wrong while loading the employee. Please try again.",
+    "retry": "Try again",
+    "sectionUnavailable": "This section is not available for your role or could not be loaded.",
+    "tabsLabel": "Employee sections",
+    "kpi": {
+      "complianceRate": "Compliance rate",
+      "complianceRateHint": "{{compliant}} of {{total}} obligations compliant",
+      "finishedCourses": "Finished courses",
+      "finishedCoursesHint": "Completed learning activities",
+      "overdue": "Overdue obligations",
+      "overdueHint": "Past target date and not completed",
+      "validCertifications": "Valid certifications",
+      "validCertificationsHint": "Validated and not expired"
+    },
+    "tabs": {
+      "overview": "Overview",
+      "courses": "Courses & history",
+      "compliance": "Compliance & assignments",
+      "certifications": "Certifications",
+      "requests": "Training requests"
+    },
+    "overview": {
+      "title": "Contact & HR details",
+      "klxEmail": "KLX email",
+      "secondaryEmail": "Secondary / client email",
+      "internalCode": "Internal KLX code",
+      "externalCode": "External KLX code",
+      "seniority": "Seniority",
+      "profile": "Profile",
+      "hrRole": "HR role",
+      "internalizationDate": "Internalization date",
+      "leaveDate": "Leave date",
+      "secondaryUnits": "Secondary business units",
+      "period": "Period",
+      "noHistory": "No contract history recorded"
+    },
+    "courses": {
+      "title": "Learning history",
+      "subtitle": "Courses this employee has followed, newest completion first.",
+      "filter": "Filter by progress",
+      "filters": {
+        "ALL": "All",
+        "COMPLETED": "Completed",
+        "IN_PROGRESS": "In progress"
+      },
+      "completedOn": "Completed on",
+      "hours": "Hours",
+      "emptyTitle": "No learning activity",
+      "emptyMessage": "No course activity matches this filter for this employee."
+    },
+    "compliance": {
+      "obligationsTitle": "Mandatory obligations",
+      "obligationsSubtitle": "PIFOR and mandatory assignments, with their target dates and status.",
+      "noObligations": "No obligations for this employee",
+      "completionDate": "Completion date",
+      "pathsTitle": "Learning paths",
+      "pathModules": "{{done}} of {{total}} mandatory modules completed",
+      "noPaths": "No learning path assigned.",
+      "overdue": "Overdue",
+      "assignmentsTitle": "Course assignments",
+      "noAssignments": "No course assignments",
+      "assignedOn": "Assigned on"
+    },
+    "certifications": {
+      "expiry": "Expiry",
+      "emptyTitle": "No certifications",
+      "emptyMessage": "This employee has no registered certification."
+    },
+    "requests": {
+      "emptyTitle": "No training requests",
+      "emptyMessage": "This employee has no training request visible to you."
+    },
+    "source": {
+      "PIFOR": "PIFOR",
+      "MANDATORY_ASSIGNMENT": "Mandatory assignment",
+      "CERTIFICATION": "Certification"
+    }
   },
   "ifcam": {
     "title": "IFCAM sync",
@@ -660,7 +744,7 @@
   },
   "ai": {
     "title": "AI assistant",
-    "subtitle": "Answers written by Claude from your role's authorized data only. Every source is cited and checked, and out-of-scope or unavailable information is refused.",
+    "subtitle": "Grounded answers from your role's authorized data only — every fact is cited, and out-of-scope or unavailable information is refused.",
     "emptyTitle": "Ask about your learning data",
     "emptyMessage": "Pick a suggested question below or type your own.",
     "refused": "Refused",
@@ -669,7 +753,7 @@
     "scopeLine": "{{scope}} scope · reference {{date}}",
     "missingData": "missing data noted",
     "yourQuestion": "Your question",
-    "placeholder": "Ask a question about compliance, deadlines, requests… or hold the mic and talk",
+    "placeholder": "Ask a question about compliance, deadlines, requests…",
     "ask": "Ask",
     "errorTitle": "The assistant could not answer",
     "errorDetail": "Please try again.",

@@ -583,7 +583,91 @@
     "directReports": "Collaborateurs directs",
     "entryDate": "Date d'entrée",
     "contractHistory": "Historique des contrats",
-    "records": "{{count}} enregistrement(s)"
+    "records": "{{count}} enregistrement(s)",
+    "viewProfile": "Voir le profil"
+  },
+  "employeeDetail": {
+    "back": "Retour aux collaborateurs",
+    "notAvailableTitle": "Collaborateur indisponible",
+    "notAvailableMessage": "Ce collaborateur n'existe pas ou ne fait pas partie de votre périmètre. Vous ne pouvez ouvrir que les personnes que votre rôle est autorisé à consulter.",
+    "loadErrorTitle": "Impossible de charger ce profil",
+    "loadErrorMessage": "Une erreur s'est produite lors du chargement du collaborateur. Veuillez réessayer.",
+    "retry": "Réessayer",
+    "sectionUnavailable": "Cette section n'est pas disponible pour votre rôle ou n'a pas pu être chargée.",
+    "tabsLabel": "Sections du collaborateur",
+    "kpi": {
+      "complianceRate": "Taux de conformité",
+      "complianceRateHint": "{{compliant}} obligations conformes sur {{total}}",
+      "finishedCourses": "Cours terminés",
+      "finishedCoursesHint": "Activités de formation terminées",
+      "overdue": "Obligations en retard",
+      "overdueHint": "Date cible dépassée et non terminées",
+      "validCertifications": "Certifications valides",
+      "validCertificationsHint": "Validées et non expirées"
+    },
+    "tabs": {
+      "overview": "Aperçu",
+      "courses": "Cours et historique",
+      "compliance": "Conformité et affectations",
+      "certifications": "Certifications",
+      "requests": "Demandes de formation"
+    },
+    "overview": {
+      "title": "Contact et informations RH",
+      "klxEmail": "E-mail KLX",
+      "secondaryEmail": "E-mail secondaire / client",
+      "internalCode": "Code KLX interne",
+      "externalCode": "Code KLX externe",
+      "seniority": "Ancienneté",
+      "profile": "Profil",
+      "hrRole": "Rôle RH",
+      "internalizationDate": "Date d'internalisation",
+      "leaveDate": "Date de départ",
+      "secondaryUnits": "Unités d'affaires secondaires",
+      "period": "Période",
+      "noHistory": "Aucun historique contractuel enregistré"
+    },
+    "courses": {
+      "title": "Historique de formation",
+      "subtitle": "Cours suivis par ce collaborateur, du plus récent au plus ancien.",
+      "filter": "Filtrer par progression",
+      "filters": {
+        "ALL": "Tous",
+        "COMPLETED": "Terminés",
+        "IN_PROGRESS": "En cours"
+      },
+      "completedOn": "Terminé le",
+      "hours": "Heures",
+      "emptyTitle": "Aucune activité de formation",
+      "emptyMessage": "Aucune activité de cours ne correspond à ce filtre pour ce collaborateur."
+    },
+    "compliance": {
+      "obligationsTitle": "Obligations de formation",
+      "obligationsSubtitle": "PIFOR et affectations obligatoires, avec leurs dates cibles et leur statut.",
+      "noObligations": "Aucune obligation pour ce collaborateur",
+      "completionDate": "Date d'achèvement",
+      "pathsTitle": "Parcours d'apprentissage",
+      "pathModules": "{{done}} modules obligatoires terminés sur {{total}}",
+      "noPaths": "Aucun parcours d'apprentissage affecté.",
+      "overdue": "En retard",
+      "assignmentsTitle": "Affectations de cours",
+      "noAssignments": "Aucune affectation de cours",
+      "assignedOn": "Affecté le"
+    },
+    "certifications": {
+      "expiry": "Expiration",
+      "emptyTitle": "Aucune certification",
+      "emptyMessage": "Ce collaborateur n'a aucune certification enregistrée."
+    },
+    "requests": {
+      "emptyTitle": "Aucune demande de formation",
+      "emptyMessage": "Ce collaborateur n'a aucune demande de formation visible pour vous."
+    },
+    "source": {
+      "PIFOR": "PIFOR",
+      "MANDATORY_ASSIGNMENT": "Affectation obligatoire",
+      "CERTIFICATION": "Certification"
+    }
   },
   "ifcam": {
     "title": "Synchronisation IFCAM",
