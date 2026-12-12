@@ -1,7 +1,7 @@
 <div class="page">
   <div>
     <a appButton variant="ghost" size="sm" routerLink="/imports"
-      ><app-icon name="arrow-left" [size]="16" /> All imports</a
+      ><app-icon name="arrow-left" [size]="16" /> {{ 'imports.batch.allImports' | t }}</a
     >
   </div>
 
@@ -10,18 +10,21 @@
       <div>
         <h2 class="page-header__title">{{ b.fileName }}</h2>
         <p class="page-header__subtitle">
-          {{ labels[b.sourceType] }}{{ b.periodLabel ? ' · ' + b.periodLabel : '' }} · imported by
-          {{ b.importedBy ?? '-' }} on {{ b.startedAt | date: 'medium' }}
+          {{ sourceLabel(b.sourceType) }}{{ b.periodLabel ? ' · ' + b.periodLabel : '' }} ·
+          {{
+            'imports.batch.importedByOn'
+              | t: { by: b.importedBy ?? '-', date: (b.startedAt | date: 'medium' : undefined : i18n.locale()) ?? '' }
+          }}
         </p>
       </div>
       <app-status-pill [status]="b.status" />
     </header>
 
-    <section class="grid grid--kpis" aria-label="Batch figures">
-      <app-kpi-card label="Rows read" [value]="b.rowCount" icon="file-text" tone="neutral" />
-      <app-kpi-card label="Imported" [value]="b.importedCount" icon="check-circle" tone="success" />
+    <section class="grid grid--kpis" [attr.aria-label]="'imports.batch.figures' | t">
+      <app-kpi-card [label]="'imports.batch.rowsRead' | t" [value]="b.rowCount" icon="file-text" tone="neutral" />
+      <app-kpi-card [label]="'common.imported' | t" [value]="b.importedCount" icon="check-circle" tone="success" />
       <app-kpi-card
-        label="Diagnostics"
+        [label]="'common.diagnostics' | t"
         [value]="b.diagnosticCount"
         icon="alert-triangle"
         [tone]="b.diagnosticCount > 0 ? 'warning' : 'neutral'"
@@ -30,19 +33,19 @@
 
     <div class="grid grid--main-aside">
       <app-card
-        title="Row diagnostics"
-        subtitle="Unmatched, ambiguous and rejected rows"
+        [title]="'imports.batch.rowDiagnostics' | t"
+        [subtitle]="'imports.batch.rowDiagnosticsSubtitle' | t"
         [padded]="false"
       >
         <app-data-table
           mode="server"
-          caption="Row diagnostics"
-          emptyTitle="No diagnostics"
-          emptyMessage="Every row of this file was imported cleanly."
+          [caption]="'imports.batch.rowDiagnostics' | t"
+          [emptyTitle]="'imports.batch.noDiagnostics' | t"
+          [emptyMessage]="'imports.batch.noDiagnosticsMessage' | t"
           [bordered]="false"
           [searchable]="false"
           [rows]="diagRows()"
-          [columns]="diagColumns"
+          [columns]="diagColumns()"
           [loading]="diagnostics.isLoading()"
           [totalItems]="diagTotal()"
           [pageIndex]="diagQuery().page ?? 0"
@@ -50,16 +53,16 @@
           (queryChange)="onDiagQueryChange($event)"
         >
           <div table-actions class="filters">
-            <label class="sr-only" for="diag-severity">Severity</label>
+            <label class="sr-only" for="diag-severity">{{ 'imports.batch.severity' | t }}</label>
             <select
               id="diag-severity"
               class="select select--sm"
               (change)="onSeverityChange($event)"
             >
-              <option value="">All severities</option>
-              <option value="ERROR">Errors</option>
-              <option value="WARNING">Warnings</option>
-              <option value="INFO">Info</option>
+              <option value="">{{ 'imports.batch.allSeverities' | t }}</option>
+              <option value="ERROR">{{ 'imports.batch.errors' | t }}</option>
+              <option value="WARNING">{{ 'imports.batch.warnings' | t }}</option>
+              <option value="INFO">{{ 'status.INFO' | t }}</option>
             </select>
           </div>
           <ng-template appCell="severity" [appCellOf]="diagRows()" let-d
@@ -75,24 +78,24 @@
       </app-card>
 
       <div class="stack">
-        <app-card title="Dispositions">
+        <app-card [title]="'imports.batch.dispositions' | t">
           <div class="cluster">
             @for (entry of dispositions(); track entry[0]) {
-              <app-status-pill [status]="entry[0]" [label]="entry[0] + ': ' + entry[1]" />
+              <app-status-pill [status]="entry[0]" [label]="((('status.' + entry[0])) | t) + ': ' + entry[1]" />
             }
           </div>
         </app-card>
-        <app-card title="Diagnostic codes" [padded]="false">
+        <app-card [title]="'imports.batch.diagnosticCodes' | t" [padded]="false">
           <app-data-table
-            caption="Diagnostic codes"
-            emptyTitle="No codes"
-            emptyMessage="No diagnostic codes for this batch."
+            [caption]="'imports.batch.diagnosticCodes' | t"
+            [emptyTitle]="'imports.batch.noCodes' | t"
+            [emptyMessage]="'imports.batch.noCodesMessage' | t"
             [bordered]="false"
             [searchable]="false"
             [paginated]="false"
             [dense]="true"
             [rows]="codeRows()"
-            [columns]="codeColumns"
+            [columns]="codeColumns()"
             [initialSort]="{ key: 'count', direction: 'desc' }"
           >
             <ng-template appCell="code" [appCellOf]="codeRows()" let-row
@@ -104,15 +107,15 @@
     </div>
   } @else if (detail.isLoading()) {
     <section class="grid grid--kpis">
-      <app-kpi-card label="Rows read" [loading]="true" /><app-kpi-card
-        label="Imported"
+      <app-kpi-card [label]="'imports.batch.rowsRead' | t" [loading]="true" /><app-kpi-card
+        [label]="'common.imported' | t"
         [loading]="true"
-      /><app-kpi-card label="Diagnostics" [loading]="true" />
+      /><app-kpi-card [label]="'common.diagnostics' | t" [loading]="true" />
     </section>
   } @else {
     <div class="empty-state">
-      <p class="empty-state__title">Batch not available</p>
-      <p class="empty-state__message">This import batch could not be loaded.</p>
+      <p class="empty-state__title">{{ 'imports.batch.unavailable' | t }}</p>
+      <p class="empty-state__message">{{ 'imports.batch.unavailableMessage' | t }}</p>
     </div>
   }
 </div>

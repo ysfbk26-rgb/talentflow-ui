@@ -1,27 +1,26 @@
 <div class="page">
   <header class="page-header">
     <div>
-      <h2 class="page-header__title">Certifications</h2>
+      <h2 class="page-header__title">{{ 'certifications.title' | t }}</h2>
       <p class="page-header__subtitle">
-        Only validated, role-relevant certifications count toward compliance. Renewals link to the
-        certification they replace.
+        {{ 'certifications.subtitle' | t }}
       </p>
     </div>
     <div class="page-header__actions">
       <button appButton variant="primary" type="button" (click)="openNew()">
-        <app-icon name="plus" [size]="16" /> Register certification
+        <app-icon name="plus" [size]="16" /> {{ 'certifications.register' | t }}
       </button>
     </div>
   </header>
 
   <app-data-table
     mode="server"
-    caption="Certifications"
-    searchPlaceholder="Search name, issuer or employee"
-    emptyTitle="No certifications"
-    emptyMessage="No certification matches these filters for your scope."
+    [caption]="'certifications.title' | t"
+    [searchPlaceholder]="'certifications.search' | t"
+    [emptyTitle]="'certifications.emptyTitle' | t"
+    [emptyMessage]="'certifications.emptyMessage' | t"
     [rows]="rows()"
-    [columns]="columns"
+    [columns]="columns()"
     [loading]="certifications.isLoading()"
     [totalItems]="total()"
     [pageIndex]="query().page ?? 0"
@@ -32,18 +31,18 @@
     (queryChange)="onQueryChange($event)"
   >
     <div table-actions class="filters">
-      <label class="sr-only" for="cert-state">Validation state</label>
+      <label class="sr-only" for="cert-state">{{ 'certifications.validationState' | t }}</label>
       <select id="cert-state" class="select select--sm" (change)="onStateFilter($event)">
-        <option value="">All states</option>
+        <option value="">{{ 'common.filters.allStates' | t }}</option>
         @for (s of states; track s) {
-          <option [value]="s">{{ s }}</option>
+          <option [value]="s">{{ ('status.' + s) | t }}</option>
         }
       </select>
-      <label class="sr-only" for="cert-relevant">Role relevance</label>
+      <label class="sr-only" for="cert-relevant">{{ 'certifications.roleRelevance' | t }}</label>
       <select id="cert-relevant" class="select select--sm" (change)="onRelevantFilter($event)">
-        <option value="">Any relevance</option>
-        <option value="true">Role relevant</option>
-        <option value="false">Not relevant</option>
+        <option value="">{{ 'certifications.anyRelevance' | t }}</option>
+        <option value="true">{{ 'certifications.roleRelevant' | t }}</option>
+        <option value="false">{{ 'certifications.notRelevant' | t }}</option>
       </select>
     </div>
     <ng-template appCell="name" [appCellOf]="rows()" let-c>
@@ -58,19 +57,19 @@
     </ng-template>
     <ng-template appCell="dates" [appCellOf]="rows()" let-c>
       <span class="cell-primary"
-        >{{ c.obtainedDate | date: 'mediumDate' }} → {{ c.expiryDate | date: 'mediumDate' }}</span
+        >{{ c.obtainedDate | date: 'mediumDate' : undefined : i18n.locale() }} → {{ c.expiryDate | date: 'mediumDate' : undefined : i18n.locale() }}</span
       >
       <app-status-pill [status]="c.expiryStatus" />
     </ng-template>
     <ng-template appCell="relevance" [appCellOf]="rows()" let-c>
       <app-badge [tone]="c.roleRelevant ? 'primary' : 'neutral'">{{
-        c.roleRelevant ? 'Relevant' : 'Not relevant'
+        (c.roleRelevant ? 'certifications.relevant' : 'certifications.notRelevant') | t
       }}</app-badge>
     </ng-template>
     <ng-template appCell="state" [appCellOf]="rows()" let-c>
       <app-status-pill [status]="c.validationState" />
       @if (c.replaces) {
-        <span class="cell-secondary">Renews {{ c.replaces.certificationCode }}</span>
+        <span class="cell-secondary">{{ 'certifications.renews' | t: { code: c.replaces.certificationCode } }}</span>
       }
     </ng-template>
     <ng-template appCell="actions" [appCellOf]="rows()" let-c>
@@ -83,7 +82,7 @@
           [loading]="acting() === c.id + ':validate'"
           (click)="$event.stopPropagation(); validate(c)"
         >
-          Validate
+          {{ 'common.validate' | t }}
         </button>
       }
     </ng-template>
@@ -92,7 +91,7 @@
   <app-modal
     size="lg"
     [open]="selectedId() !== null"
-    [title]="selected()?.name ?? 'Certification'"
+    [title]="selected()?.name ?? ('common.certification' | t)"
     [description]="
       selected() ? selected()!.employee.fullName + ' · ' + selected()!.certificationCode : ''
     "
@@ -101,59 +100,57 @@
     @if (selected(); as c) {
       <div class="stack">
         <dl class="detail-list">
-          <dt>Validation</dt>
+          <dt>{{ 'certifications.validation' | t }}</dt>
           <dd><app-status-pill [status]="c.validationState" /></dd>
-          <dt>Issuer</dt>
+          <dt>{{ 'common.issuer' | t }}</dt>
           <dd>{{ c.issuer }}</dd>
-          <dt>Obtained</dt>
-          <dd>{{ c.obtainedDate | date: 'mediumDate' }}</dd>
-          <dt>Expires</dt>
+          <dt>{{ 'certifications.obtained' | t }}</dt>
+          <dd>{{ c.obtainedDate | date: 'mediumDate' : undefined : i18n.locale() }}</dd>
+          <dt>{{ 'certifications.expires' | t }}</dt>
           <dd>
-            {{ c.expiryDate | date: 'mediumDate' }} <app-status-pill [status]="c.expiryStatus" />
+            {{ c.expiryDate | date: 'mediumDate' : undefined : i18n.locale() }} <app-status-pill [status]="c.expiryStatus" />
           </dd>
-          <dt>Role relevant</dt>
-          <dd>{{ c.roleRelevant ? 'Yes' : 'No' }}</dd>
-          <dt>Counts for compliance</dt>
-          <dd>{{ c.countsForCompliance ? 'Yes' : 'No' }}</dd>
-          <dt>Evidence</dt>
+          <dt>{{ 'certifications.roleRelevant' | t }}</dt>
+          <dd>{{ (c.roleRelevant ? 'common.yes' : 'common.no') | t }}</dd>
+          <dt>{{ 'certifications.countsForCompliance' | t }}</dt>
+          <dd>{{ (c.countsForCompliance ? 'common.yes' : 'common.no') | t }}</dd>
+          <dt>{{ 'certifications.evidence' | t }}</dt>
           <dd class="mono">{{ c.evidenceReference }}</dd>
-          <dt>Cost</dt>
-          <dd>{{ c.costEur | currency: 'EUR' }}</dd>
+          <dt>{{ 'common.cost' | t }}</dt>
+          <dd>{{ c.costEur | currency: 'EUR' : 'symbol' : undefined : i18n.locale() }}</dd>
           @if (c.linkedRequestId) {
-            <dt>Fee request</dt>
+            <dt>{{ 'certifications.feeRequest' | t }}</dt>
             <dd><app-status-pill [status]="c.linkedRequestState" /></dd>
           }
           @if (c.validatedAt) {
-            <dt>Validated</dt>
+            <dt>{{ 'certifications.validated' | t }}</dt>
             <dd>
-              {{ c.validatedAt | date: 'medium' }}
+              {{ c.validatedAt | date: 'medium' : undefined : i18n.locale() }}
               {{ c.validatedByEmail ? '· ' + c.validatedByEmail : '' }}
             </dd>
           }
           @if (c.rejectionReason) {
-            <dt>Rejection reason</dt>
+            <dt>{{ 'certifications.rejectionReason' | t }}</dt>
             <dd>{{ c.rejectionReason }}</dd>
           }
           @if (c.replaces) {
-            <dt>Replaces</dt>
+            <dt>{{ 'certifications.replaces' | t }}</dt>
             <dd>
-              {{ c.replaces.certificationCode }} · {{ c.replaces.name }} ({{
-                c.replaces.validationState
-              }})
+              {{ c.replaces.certificationCode }} · {{ c.replaces.name }} ({{ ('status.' + c.replaces.validationState) | t }})
             </dd>
           }
           @if (c.renewals?.length) {
-            <dt>Renewed by</dt>
+            <dt>{{ 'certifications.renewedBy' | t }}</dt>
             <dd>
               @for (r of c.renewals; track r.id) {
-                <div>{{ r.certificationCode }} ({{ r.validationState }})</div>
+                <div>{{ r.certificationCode }} ({{ ('status.' + r.validationState) | t }})</div>
               }
             </dd>
           }
         </dl>
         @if (isTraining() && c.validationState === 'PENDING') {
           <div class="field">
-            <label class="field__label" for="reject-reason">Rejection reason (optional)</label>
+            <label class="field__label" for="reject-reason">{{ 'certifications.rejectionReasonOptional' | t }}</label>
             <textarea
               id="reject-reason"
               class="textarea"
@@ -179,7 +176,7 @@
             [loading]="acting() === c.id + ':reject'"
             (click)="reject(c)"
           >
-            Reject
+            {{ 'common.reject' | t }}
           </button>
           <button
             modal-footer
@@ -189,30 +186,30 @@
             [loading]="acting() === c.id + ':validate'"
             (click)="validate(c)"
           >
-            Validate
+            {{ 'common.validate' | t }}
           </button>
         }
         @if (c.validationState !== 'REJECTED') {
           <button modal-footer appButton variant="secondary" type="button" (click)="openNew(c)">
-            Renew
+            {{ 'certifications.renew' | t }}
           </button>
         }
       </ng-container>
     }
     <button modal-footer appButton variant="secondary" type="button" (click)="selectedId.set(null)">
-      Close
+      {{ 'common.close' | t }}
     </button>
   </app-modal>
 
   <app-modal
     [open]="formOpen()"
-    [title]="form().replacesCertificationId ? 'Renew certification' : 'Register certification'"
-    description="Training validates every registration. Paid certifications follow the approval workflow."
+    [title]="(form().replacesCertificationId ? 'certifications.renewTitle' : 'certifications.register') | t"
+    [description]="'certifications.formDescription' | t"
     (closed)="formOpen.set(false)"
   >
     <form class="stack" (submit)="$event.preventDefault(); submit()">
       <div class="field">
-        <label class="field__label" for="cf-name">Name</label>
+        <label class="field__label" for="cf-name">{{ 'common.name' | t }}</label>
         <input
           id="cf-name"
           class="input"
@@ -222,7 +219,7 @@
         />
       </div>
       <div class="field">
-        <label class="field__label" for="cf-issuer">Issuer</label>
+        <label class="field__label" for="cf-issuer">{{ 'common.issuer' | t }}</label>
         <input
           id="cf-issuer"
           class="input"
@@ -233,7 +230,7 @@
       </div>
       <div class="form-row">
         <div class="field">
-          <label class="field__label" for="cf-obtained">Obtained</label>
+          <label class="field__label" for="cf-obtained">{{ 'certifications.obtained' | t }}</label>
           <input
             id="cf-obtained"
             class="input"
@@ -243,7 +240,7 @@
           />
         </div>
         <div class="field">
-          <label class="field__label" for="cf-expiry">Expires</label>
+          <label class="field__label" for="cf-expiry">{{ 'certifications.expires' | t }}</label>
           <input
             id="cf-expiry"
             class="input"
@@ -254,7 +251,7 @@
         </div>
       </div>
       <div class="field">
-        <label class="field__label" for="cf-evidence">Evidence reference</label>
+        <label class="field__label" for="cf-evidence">{{ 'certifications.evidenceReference' | t }}</label>
         <input
           id="cf-evidence"
           class="input"
@@ -266,7 +263,7 @@
       </div>
       <div class="form-row">
         <div class="field">
-          <label class="field__label" for="cf-cost">Cost (EUR)</label>
+          <label class="field__label" for="cf-cost">{{ 'common.costEur' | t }}</label>
           <input
             id="cf-cost"
             class="input"
@@ -283,18 +280,18 @@
             [checked]="form().roleRelevant"
             (change)="patch('roleRelevant', $event)"
           />
-          Relevant to my role
+          {{ 'certifications.relevantToMyRole' | t }}
         </label>
       </div>
       <div class="field">
-        <label class="field__label" for="cf-replaces">Replaces (renewal)</label>
+        <label class="field__label" for="cf-replaces">{{ 'certifications.replacesRenewal' | t }}</label>
         <select
           id="cf-replaces"
           class="select"
           [value]="form().replacesCertificationId"
           (change)="patch('replacesCertificationId', $event)"
         >
-          <option value="">— New certification —</option>
+          <option value="">{{ 'certifications.newCertification' | t }}</option>
           @for (c of renewable(); track c.id) {
             <option [value]="c.id">
               {{ c.certificationCode }} · {{ c.name }} ({{ c.employee.fullName }})
@@ -304,7 +301,7 @@
       </div>
       @if (+form().costEur > 0) {
         <div class="field">
-          <label class="field__label" for="cf-just">Fee justification</label>
+          <label class="field__label" for="cf-just">{{ 'certifications.feeJustification' | t }}</label>
           <textarea
             id="cf-just"
             class="textarea"
@@ -317,7 +314,7 @@
       }
     </form>
     <button modal-footer appButton variant="secondary" type="button" (click)="formOpen.set(false)">
-      Cancel
+      {{ 'common.cancel' | t }}
     </button>
     <button
       modal-footer
@@ -328,7 +325,7 @@
       [disabled]="!formValid()"
       (click)="submit()"
     >
-      Submit
+      {{ 'common.submit' | t }}
     </button>
   </app-modal>
 </div>

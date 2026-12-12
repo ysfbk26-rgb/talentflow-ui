@@ -11,6 +11,8 @@ import {
   TableQuery,
   ToastService,
 } from '../../../shared/ui';
+import { I18nService } from '../../../core/i18n/i18n.service';
+import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import {
   ASSIGNMENT_TYPE_LABELS,
   AssignmentDto,
@@ -29,17 +31,18 @@ import { AssignmentsApiService } from '../services/assignments-api.service';
     AppCellDirective,
     AppDataTableComponent,
     AppStatusPillComponent,
+    TranslatePipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-data-table
       mode="server"
-      [caption]="canAccept() ? 'My learning & recommendations' : 'Assignments & recommendations'"
-      searchPlaceholder="Search employee, course or assignment code"
-      emptyTitle="No assignments"
-      emptyMessage="Mandatory assignments, recommendations and voluntary enrolments appear here."
+      [caption]="(canAccept() ? 'compliance.tabs.myLearning' : 'learning.captionScoped') | t"
+      [searchPlaceholder]="'learning.search' | t"
+      [emptyTitle]="'learning.emptyTitle' | t"
+      [emptyMessage]="'learning.emptyMessage' | t"
       [rows]="rows()"
-      [columns]="columns"
+      [columns]="columns()"
       [loading]="assignments.isLoading()"
       [totalItems]="total()"
       [pageIndex]="query().page ?? 0"
@@ -47,11 +50,11 @@ import { AssignmentsApiService } from '../services/assignments-api.service';
       (queryChange)="onQueryChange($event)"
     >
       <div table-actions class="filters">
-        <label class="sr-only" for="asg-type">Type</label>
+        <label class="sr-only" for="asg-type">{{ 'common.type' | t }}</label>
         <select id="asg-type" class="select select--sm" (change)="onTypeChange($event)">
-          <option value="">All types</option>
+          <option value="">{{ 'learning.allTypes' | t }}</option>
           @for (t of types; track t) {
-            <option [value]="t">{{ typeLabels[t] }}</option>
+            <option [value]="t">{{ typeLabels(t) }}</option>
           }
         </select>
         @if (canAccept()) {
@@ -63,7 +66,7 @@ import { AssignmentsApiService } from '../services/assignments-api.service';
             [loading]="acting() === 'all'"
             (click)="acceptAll()"
           >
-            Accept all recommendations
+            {{ 'learning.acceptAll' | t }}
           </button>
         }
       </div>
@@ -85,14 +88,14 @@ import { AssignmentsApiService } from '../services/assignments-api.service';
                 : 'success'
           "
         >
-          {{ typeLabel(a) }}
+          {{ typeLabels(a.assignmentType) }}
         </app-badge>
       </ng-template>
       <ng-template appCell="status" [appCellOf]="rows()" let-a>
         <app-status-pill [status]="a.status" />
       </ng-template>
       <ng-template appCell="targetDate" [appCellOf]="rows()" let-a>{{
-        a.targetDate ? (a.targetDate | date: 'mediumDate') : '-'
+        a.targetDate ? (a.targetDate | date: 'mediumDate' : undefined : i18n.locale()) : '-'
       }}</ng-template>
       <ng-template appCell="actions" [appCellOf]="rows()" let-a>
         @if (canAccept() && a.assignmentType === 'RECOMMENDATION' && a.status === 'PENDING') {
@@ -104,10 +107,10 @@ import { AssignmentsApiService } from '../services/assignments-api.service';
             [loading]="acting() === a.id"
             (click)="accept(a)"
           >
-            Accept
+            {{ 'learning.accept' | t }}
           </button>
         } @else if (!a.countsForCompliance) {
-          <span class="cell-secondary">Not in compliance rate</span>
+          <span class="cell-secondary">{{ 'learning.notInRate' | t }}</span>
         }
       </ng-template>
     </app-data-table>
@@ -116,11 +119,14 @@ import { AssignmentsApiService } from '../services/assignments-api.service';
 export class MyLearningPanelComponent {
   private readonly api = inject(AssignmentsApiService);
   private readonly toasts = inject(ToastService);
+  protected readonly i18n = inject(I18nService);
 
   /** True for the EMPLOYEE session (accept actions). */
   readonly canAccept = input(false);
 
-  protected readonly typeLabels = ASSIGNMENT_TYPE_LABELS;
+  protected typeLabels(type: AssignmentType): string {
+    return this.i18n.tEnum('learning.types', type);
+  }
   protected readonly types = Object.keys(ASSIGNMENT_TYPE_LABELS) as AssignmentType[];
   protected readonly acting = signal<string | null>(null);
   private readonly refresh = signal(0);
@@ -142,18 +148,15 @@ export class MyLearningPanelComponent {
     () => this.rows().filter((a) => a.status === 'PENDING').length,
   );
 
-  protected readonly columns: readonly TableColumn<AssignmentDto>[] = [
-    { key: 'course', header: 'Course', value: (a) => a.course.title },
-    { key: 'employee', header: 'Employee', value: (a) => a.employee.fullName, hideBelow: 'md' },
-    { key: 'assignmentType', header: 'Type' },
-    { key: 'status', header: 'Status' },
-    { key: 'targetDate', header: 'Target date', hideBelow: 'md' },
+  protected readonly columns = computed<readonly TableColumn<AssignmentDto>[]>(() => [
+    { key: 'course', header: this.i18n.t('common.course'), value: (a) => a.course.title },
+    { key: 'employee', header: this.i18n.t('common.employee'), value: (a) => a.employee.fullName, hideBelow: 'md' },
+    { key: 'assignmentType', header: this.i18n.t('common.type') },
+    { key: 'status', header: this.i18n.t('common.status') },
+    { key: 'targetDate', header: this.i18n.t('common.targetDate'), hideBelow: 'md' },
     { key: 'actions', header: '', searchable: false, align: 'end' },
-  ];
+  ]);
 
-  protected typeLabel(a: AssignmentDto): string {
-    return ASSIGNMENT_TYPE_LABELS[a.assignmentType];
-  }
 
   protected onQueryChange(change: TableQuery): void {
     this.query.update((q) => ({
@@ -175,8 +178,8 @@ export class MyLearningPanelComponent {
       next: () => {
         this.acting.set(null);
         this.toasts.success(
-          'Recommendation accepted',
-          a.course.title + ' is now in your learning.',
+          this.i18n.t('learning.acceptedToast'),
+          this.i18n.t('learning.acceptedDetail', { title: a.course.title }),
         );
         this.refresh.update((n) => n + 1);
       },
@@ -190,8 +193,8 @@ export class MyLearningPanelComponent {
       next: (res) => {
         this.acting.set(null);
         this.toasts.success(
-          'Recommendations accepted',
-          res.accepted + ' recommendation(s) accepted.',
+          this.i18n.t('learning.acceptedAllToast'),
+          this.i18n.t('learning.acceptedAllDetail', { count: res.accepted }),
         );
         this.refresh.update((n) => n + 1);
       },

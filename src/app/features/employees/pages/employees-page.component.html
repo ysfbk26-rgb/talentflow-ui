@@ -1,22 +1,21 @@
 <div class="page">
   <header class="page-header">
     <div>
-      <h2 class="page-header__title">Employees</h2>
+      <h2 class="page-header__title">{{ 'employees.title' | t }}</h2>
       <p class="page-header__subtitle">
-        The directory is scoped by your session role. Training and Finance see everyone, and
-        Managers see their team.
+        {{ 'employees.subtitle' | t }}
       </p>
     </div>
   </header>
 
   <app-data-table
     mode="server"
-    caption="Employees"
-    searchPlaceholder="Search name, email, KLX code or job title"
-    emptyTitle="No employees found"
-    emptyMessage="Import the HR register (Training role) to populate the directory."
+    [caption]="'employees.title' | t"
+    [searchPlaceholder]="'employees.search' | t"
+    [emptyTitle]="'employees.emptyTitle' | t"
+    [emptyMessage]="'employees.emptyMessage' | t"
     [rows]="rows()"
-    [columns]="columns"
+    [columns]="columns()"
     [loading]="employees.isLoading()"
     [totalItems]="total()"
     [pageIndex]="query().page ?? 0"
@@ -27,15 +26,15 @@
     (queryChange)="onQueryChange($event)"
   >
     <div table-actions class="filters">
-      <label class="sr-only" for="employee-status">Status</label>
+      <label class="sr-only" for="employee-status">{{ 'common.status' | t }}</label>
       <select id="employee-status" class="select select--sm" (change)="onStatusChange($event)">
-        <option value="">All statuses</option>
-        <option value="ACTIVE">Active</option>
-        <option value="INACTIVE">Inactive</option>
+        <option value="">{{ 'common.filters.allStatuses' | t }}</option>
+        <option value="ACTIVE">{{ 'status.ACTIVE' | t }}</option>
+        <option value="INACTIVE">{{ 'status.INACTIVE' | t }}</option>
       </select>
-      <label class="sr-only" for="employee-unit">Business unit</label>
+      <label class="sr-only" for="employee-unit">{{ 'common.businessUnit' | t }}</label>
       <select id="employee-unit" class="select select--sm" (change)="onUnitChange($event)">
-        <option value="">All business units</option>
+        <option value="">{{ 'common.filters.allBusinessUnits' | t }}</option>
         @for (unit of unitOptions(); track unit.id) {
           <option [value]="unit.id">{{ unit.name }}</option>
         }
@@ -71,7 +70,7 @@
             remindTarget.set({ id: employee.id, fullName: employee.fullName })
           "
         >
-          Send reminder
+          {{ 'common.sendReminder' | t }}
         </button>
       }
     </ng-template>
@@ -80,8 +79,7 @@
   <app-modal
     size="lg"
     [open]="selected() !== null"
-    [title]="selected()?.fullName ?? 'Employee'"
-    description="GET /api/v1/employees/{id}"
+    [title]="selected()?.fullName ?? ('common.employee' | t)"
     (closed)="selected.set(null)"
   >
     @if (detail.isLoading()) {
@@ -91,61 +89,61 @@
     } @else if (detail.hasValue() && detail.value(); as e) {
       <dl class="detail-list">
         <div>
-          <dt>Email</dt>
+          <dt>{{ 'common.email' | t }}</dt>
           <dd>{{ e.emailKlx ?? e.email ?? '-' }}</dd>
         </div>
         <div>
-          <dt>Type</dt>
+          <dt>{{ 'common.type' | t }}</dt>
           <dd>{{ e.employeeType ?? '-' }}</dd>
         </div>
         <div>
-          <dt>KLX codes</dt>
+          <dt>{{ 'employees.klxCodes' | t }}</dt>
           <dd class="mono">{{ e.internalKlxCode ?? '-' }} / {{ e.externalKlxCode ?? '-' }}</dd>
         </div>
         <div>
-          <dt>Organization</dt>
+          <dt>{{ 'employees.organization' | t }}</dt>
           <dd>{{ e.organization ?? '-' }}</dd>
         </div>
         <div>
-          <dt>Business unit</dt>
+          <dt>{{ 'common.businessUnit' | t }}</dt>
           <dd>{{ e.businessUnit?.name ?? '-' }}</dd>
         </div>
         <div>
-          <dt>Team</dt>
+          <dt>{{ 'common.team' | t }}</dt>
           <dd>{{ e.teamName ?? '-' }}</dd>
         </div>
         <div>
-          <dt>Job title</dt>
+          <dt>{{ 'common.jobTitle' | t }}</dt>
           <dd>{{ e.jobTitle ?? '-' }}</dd>
         </div>
         <div>
-          <dt>HR role / seniority</dt>
+          <dt>{{ 'employees.roleSeniority' | t }}</dt>
           <dd>{{ e.hrRole ?? '-' }} · {{ e.seniority ?? '-' }}</dd>
         </div>
         <div>
-          <dt>Manager</dt>
+          <dt>{{ 'common.manager' | t }}</dt>
           <dd>{{ e.manager?.fullName ?? e.managerEmail ?? '-' }}</dd>
         </div>
         <div>
-          <dt>Direct reports</dt>
+          <dt>{{ 'employees.directReports' | t }}</dt>
           <dd>{{ e.directReportCount }}</dd>
         </div>
         <div>
-          <dt>Entry date</dt>
-          <dd>{{ e.entryDate ? (e.entryDate | date: 'mediumDate') : '-' }}</dd>
+          <dt>{{ 'employees.entryDate' | t }}</dt>
+          <dd>{{ e.entryDate ? (e.entryDate | date: 'mediumDate' : undefined : i18n.locale()) : '-' }}</dd>
         </div>
         <div>
-          <dt>Status</dt>
+          <dt>{{ 'common.status' | t }}</dt>
           <dd><app-status-pill [status]="e.active ? 'ACTIVE' : 'INACTIVE'" /></dd>
         </div>
         <div>
-          <dt>Contract history</dt>
-          <dd>{{ e.contractHistory.length }} record(s)</dd>
+          <dt>{{ 'employees.contractHistory' | t }}</dt>
+          <dd>{{ 'employees.records' | t: { count: e.contractHistory.length } }}</dd>
         </div>
       </dl>
     }
     <button modal-footer appButton variant="secondary" type="button" (click)="selected.set(null)">
-      Close
+      {{ 'common.close' | t }}
     </button>
   </app-modal>
 

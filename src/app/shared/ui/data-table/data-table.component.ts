@@ -13,6 +13,8 @@ import {
   output,
   signal,
 } from '@angular/core';
+import { I18nService } from '../../../core/i18n/i18n.service';
+import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { AppButtonComponent } from '../button/button.component';
 import { AppIconComponent } from '../icon/icon.component';
 import { AppCellDirective } from './table-cell.directive';
@@ -26,7 +28,7 @@ import { CellContext, TableColumn, TableMode, TableQuery, TableSort } from './ta
  */
 @Component({
   selector: 'app-data-table',
-  imports: [NgTemplateOutlet, DecimalPipe, AppButtonComponent, AppIconComponent],
+  imports: [NgTemplateOutlet, DecimalPipe, AppButtonComponent, AppIconComponent, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './data-table.component.html',
   styleUrl: './data-table.component.scss',
@@ -43,7 +45,8 @@ export class AppDataTableComponent<T> {
   readonly pageSizeOptions = input<readonly number[]>([10, 20, 50]);
   readonly paginated = input(true, { transform: booleanAttribute });
   readonly searchable = input(true, { transform: booleanAttribute });
-  readonly searchPlaceholder = input('Search');
+  /** Defaults to the translated 'Search' when omitted. */
+  readonly searchPlaceholder = input<string | undefined>(undefined);
   readonly searchDebounceMs = input(300);
   readonly initialSort = input<TableSort | null>(null);
   readonly rowClickable = input(false, { transform: booleanAttribute });
@@ -51,8 +54,10 @@ export class AppDataTableComponent<T> {
   readonly dense = input(false, { transform: booleanAttribute });
   /** Rows for which this returns true are shown faded (for example inactive records). */
   readonly rowMuted = input<((row: T) => boolean) | null>(null);
-  readonly emptyTitle = input('Nothing to show');
-  readonly emptyMessage = input('There are no records yet.');
+  /** Defaults to the translated 'Nothing to show' when omitted. */
+  readonly emptyTitle = input<string | undefined>(undefined);
+  /** Defaults to the translated 'There are no records yet.' when omitted. */
+  readonly emptyMessage = input<string | undefined>(undefined);
   /** Accessible table name. */
   readonly caption = input('');
   readonly trackBy = input<(row: T, index: number) => unknown>(
@@ -61,6 +66,8 @@ export class AppDataTableComponent<T> {
 
   readonly rowClick = output<T>();
   readonly queryChange = output<TableQuery>();
+
+  protected readonly i18n = inject(I18nService);
 
   private readonly cellDirectives = contentChildren<AppCellDirective<T>>(AppCellDirective);
   protected readonly templates = computed(() => {
@@ -137,7 +144,7 @@ export class AppDataTableComponent<T> {
 
   protected display(value: unknown): string {
     if (value === null || value === undefined || value === '') return '-';
-    if (typeof value === 'boolean') return value ? 'Yes' : 'No';
+    if (typeof value === 'boolean') return this.i18n.t(value ? 'common.yes' : 'common.no');
     return String(value);
   }
 

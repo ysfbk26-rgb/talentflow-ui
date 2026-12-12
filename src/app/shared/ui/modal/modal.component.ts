@@ -8,6 +8,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { AppButtonComponent } from '../button/button.component';
 import { AppIconComponent } from '../icon/icon.component';
 
@@ -24,7 +25,7 @@ let nextModalId = 0;
  */
 @Component({
   selector: 'app-modal',
-  imports: [AppButtonComponent, AppIconComponent],
+  imports: [AppButtonComponent, AppIconComponent, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './modal.component.html',
   styleUrl: './modal.component.scss',

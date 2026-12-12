@@ -2,6 +2,8 @@ import { CurrencyPipe, DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { AuthService } from '../../../core/auth/auth.service';
+import { I18nService } from '../../../core/i18n/i18n.service';
+import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import {
   AppBadgeComponent,
   AppButtonComponent,
@@ -58,6 +60,7 @@ const EMPTY: CertForm = {
     AppIconComponent,
     AppModalComponent,
     AppStatusPillComponent,
+    TranslatePipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './certifications-page.component.html',
@@ -67,6 +70,7 @@ export class CertificationsPageComponent {
   private readonly api = inject(CertificationsApiService);
   private readonly toasts = inject(ToastService);
   protected readonly auth = inject(AuthService);
+  protected readonly i18n = inject(I18nService);
 
   protected readonly states = CERTIFICATION_STATES;
   protected readonly isTraining = computed(() => this.auth.hasRole('TRAINING'));
@@ -87,14 +91,14 @@ export class CertificationsPageComponent {
     this.certifications.hasValue() ? this.certifications.value().totalElements : 0,
   );
 
-  protected readonly columns: readonly TableColumn<CertificationDto>[] = [
-    { key: 'name', header: 'Certification' },
-    { key: 'employee', header: 'Employee', hideBelow: 'sm' },
-    { key: 'dates', header: 'Obtained / expires', hideBelow: 'md' },
-    { key: 'relevance', header: 'Role relevant', hideBelow: 'md' },
-    { key: 'state', header: 'Validation' },
+  protected readonly columns = computed<readonly TableColumn<CertificationDto>[]>(() => [
+    { key: 'name', header: this.i18n.t('common.certification') },
+    { key: 'employee', header: this.i18n.t('common.employee'), hideBelow: 'sm' },
+    { key: 'dates', header: this.i18n.t('certifications.obtainedExpires'), hideBelow: 'md' },
+    { key: 'relevance', header: this.i18n.t('certifications.roleRelevant'), hideBelow: 'md' },
+    { key: 'state', header: this.i18n.t('certifications.validation') },
     { key: 'actions', header: '', align: 'end' },
-  ];
+  ]);
 
   protected readonly selectedId = signal<string | null>(null);
   protected readonly detail = rxResource({
@@ -209,10 +213,13 @@ export class CertificationsPageComponent {
           this.submitting.set(false);
           this.formOpen.set(false);
           this.toasts.success(
-            'Certification registered',
-            c.certificationCode +
-              ' awaits Training validation' +
-              (c.linkedRequestId ? '; its fee follows the approval workflow.' : '.'),
+            this.i18n.t('certifications.registeredToast'),
+            this.i18n.t(
+              c.linkedRequestId
+                ? 'certifications.registeredFeeDetail'
+                : 'certifications.registeredDetail',
+              { code: c.certificationCode },
+            ),
           );
           this.refresh.update((v) => v + 1);
         },
@@ -226,8 +233,8 @@ export class CertificationsPageComponent {
       next: (updated) => {
         this.acting.set(null);
         this.toasts.success(
-          'Certification validated',
-          updated.name + ' now counts toward compliance when role-relevant.',
+          this.i18n.t('certifications.validatedToast'),
+          this.i18n.t('certifications.validatedDetail', { name: updated.name }),
         );
         this.refresh.update((v) => v + 1);
       },
@@ -240,7 +247,10 @@ export class CertificationsPageComponent {
     this.api.reject(c.id, { reason: this.rejectReason().trim() || null }).subscribe({
       next: (updated) => {
         this.acting.set(null);
-        this.toasts.info('Certification rejected', updated.name + ' was rejected.');
+        this.toasts.info(
+          this.i18n.t('certifications.rejectedToast'),
+          this.i18n.t('certifications.rejectedDetail', { name: updated.name }),
+        );
         this.refresh.update((v) => v + 1);
       },
       error: () => this.acting.set(null),

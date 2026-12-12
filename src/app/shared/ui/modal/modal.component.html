@@ -22,7 +22,7 @@
             size="sm"
             iconOnly
             type="button"
-            aria-label="Close dialog"
+            [attr.aria-label]="'common.closeDialog' | t"
             (click)="requestClose()"
           >
             <app-icon name="x" />

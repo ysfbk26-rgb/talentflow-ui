@@ -3,6 +3,8 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { rxResource } from '@angular/core/rxjs-interop';
 import { of } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
+import { I18nService } from '../../../core/i18n/i18n.service';
+import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { CatalogueApiService } from '../../catalogue/services/catalogue-api.service';
 import {
   AppBadgeComponent,
@@ -62,6 +64,7 @@ const EMPTY_FORM: NewRequestForm = {
     AppIconComponent,
     AppModalComponent,
     AppStatusPillComponent,
+    TranslatePipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './requests-page.component.html',
@@ -72,6 +75,7 @@ export class RequestsPageComponent {
   private readonly catalogue = inject(CatalogueApiService);
   private readonly toasts = inject(ToastService);
   protected readonly auth = inject(AuthService);
+  protected readonly i18n = inject(I18nService);
 
   protected readonly states = REQUEST_STATES;
   protected readonly roles = APPROVAL_ROLES;
@@ -99,14 +103,14 @@ export class RequestsPageComponent {
     this.requests.hasValue() ? this.requests.value().totalElements : 0,
   );
 
-  protected readonly columns: readonly TableColumn<RequestDto>[] = [
-    { key: 'requestCode', header: 'Request', width: '9rem' },
-    { key: 'employee', header: 'Employee' },
-    { key: 'subject', header: 'Course / title' },
-    { key: 'cost', header: 'Cost', align: 'end', hideBelow: 'sm' },
-    { key: 'stages', header: 'Approval stages', hideBelow: 'md' },
-    { key: 'state', header: 'State' },
-  ];
+  protected readonly columns = computed<readonly TableColumn<RequestDto>[]>(() => [
+    { key: 'requestCode', header: this.i18n.t('requests.request'), width: '9rem' },
+    { key: 'employee', header: this.i18n.t('common.employee') },
+    { key: 'subject', header: this.i18n.t('requests.courseTitle') },
+    { key: 'cost', header: this.i18n.t('common.cost'), align: 'end', hideBelow: 'sm' },
+    { key: 'stages', header: this.i18n.t('requests.approvalStages'), hideBelow: 'md' },
+    { key: 'state', header: this.i18n.t('common.state') },
+  ]);
 
   // Detail
   protected readonly selectedId = signal<string | null>(null);
@@ -216,11 +220,16 @@ export class RequestsPageComponent {
       next: (updated) => {
         this.deciding.set(null);
         this.toasts.success(
-          decision === 'APPROVED' ? 'Request approved' : 'Request rejected',
-          updated.requestCode +
-            ' is now ' +
-            updated.state.toLowerCase() +
-            (updated.currentStage ? ' (next: ' + updated.currentStage.toLowerCase() + ')' : ''),
+          this.i18n.t(decision === 'APPROVED' ? 'requests.approvedToast' : 'requests.rejectedToast'),
+          this.i18n.t('requests.decidedDetail', {
+            code: updated.requestCode,
+            state: this.i18n.tEnum('status', updated.state),
+          }) +
+            (updated.currentStage
+              ? this.i18n.t('requests.decidedNext', {
+                  stage: this.i18n.t('roles.' + updated.currentStage),
+                })
+              : ''),
         );
         this.refresh.update((v) => v + 1);
       },
@@ -281,11 +290,13 @@ export class RequestsPageComponent {
           this.submitting.set(false);
           this.newOpen.set(false);
           this.toasts.success(
-            'Request submitted',
-            created.requestCode +
-              ' awaits ' +
-              (created.currentStage ?? 'approval').toLowerCase() +
-              ' approval.',
+            this.i18n.t('requests.submittedToast'),
+            this.i18n.t('requests.submittedDetail', {
+              code: created.requestCode,
+              stage: created.currentStage
+                ? this.i18n.t('roles.' + created.currentStage)
+                : this.i18n.t('requests.approval'),
+            }),
           );
           this.refresh.update((v) => v + 1);
         },
@@ -308,7 +319,13 @@ export class RequestsPageComponent {
     this.api.updateApprover(role, { email }).subscribe({
       next: () => {
         this.savingApprover.set(false);
-        this.toasts.success('Approver updated', role.toLowerCase() + ' approver set to ' + email);
+        this.toasts.success(
+          this.i18n.t('requests.approverUpdated'),
+          this.i18n.t('requests.approverUpdatedDetail', {
+            role: this.i18n.t('roles.' + role),
+            email,
+          }),
+        );
         this.candidateRole.set(null);
         this.refresh.update((v) => v + 1);
       },

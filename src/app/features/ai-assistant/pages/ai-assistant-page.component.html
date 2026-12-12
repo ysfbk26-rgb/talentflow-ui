@@ -1,10 +1,9 @@
 <div class="page">
   <header class="page-header">
     <div>
-      <h2 class="page-header__title">AI assistant</h2>
+      <h2 class="page-header__title">{{ 'ai.title' | t }}</h2>
       <p class="page-header__subtitle">
-        Answers written by Claude from your role's authorized data only. Every source is cited and
-        checked, and out-of-scope or unavailable information is refused.
+        {{ 'ai.subtitle' | t }}
       </p>
     </div>
   </header>
@@ -15,19 +14,19 @@
         @if (messages().length === 0) {
           <div class="empty-state">
             <app-icon name="sparkles" [size]="28" />
-            <p class="empty-state__title">Ask about your learning data</p>
-            <p class="empty-state__message">Pick a suggested question below or type your own.</p>
+            <p class="empty-state__title">{{ 'ai.emptyTitle' | t }}</p>
+            <p class="empty-state__message">{{ 'ai.emptyMessage' | t }}</p>
           </div>
         }
         @for (m of messages(); track m.interactionId) {
           <div class="bubble bubble--question">
             <span>{{ m.question }}</span>
-            <span class="bubble__meta">{{ m.askedAt | date: 'short' }}</span>
+            <span class="bubble__meta">{{ m.askedAt | date: 'short' : undefined : i18n.locale() }}</span>
           </div>
           <div class="bubble bubble--answer" [class.bubble--refused]="m.refused">
             @if (m.refused) {
               <div class="alert alert--danger refusal" role="status">
-                <app-icon name="lock" [size]="16" /> Refused · {{ reasonLabel(m.refusalReason) }}
+                <app-icon name="lock" [size]="16" /> {{ 'ai.refused' | t }} · {{ reasonLabel(m.refusalReason) }}
               </div>
             }
             <p class="answer">{{ m.answer }}</p>
@@ -47,11 +46,11 @@
               @if (selectedCitation(); as sc) {
                 @if (m.citations.includes(sc)) {
                   <dl class="detail-list citation-detail">
-                    <dt>Type</dt>
-                    <dd>{{ sc.type }}</dd>
-                    <dt>Record</dt>
+                    <dt>{{ 'common.type' | t }}</dt>
+                    <dd>{{ i18n.tEnum('ai.citationTypes', sc.type) }}</dd>
+                    <dt>{{ 'ai.record' | t }}</dt>
                     <dd class="mono">{{ sc.id ?? '—' }}</dd>
-                    <dt>Value</dt>
+                    <dt>{{ 'ai.value' | t }}</dt>
                     <dd>{{ sc.value ?? '—' }}</dd>
                   </dl>
                 }
@@ -59,9 +58,11 @@
             }
             <app-how-i-know [answer]="m" />
             <span class="bubble__meta">
-              {{ m.scope }} scope · reference {{ m.referenceDate }}
+              {{
+                'ai.scopeLine' | t: { scope: i18n.tEnum('ai.scopes', m.scope), date: m.referenceDate }
+              }}
               @if (m.missingDataNoted) {
-                · <app-badge tone="warning">missing data noted</app-badge>
+                · <app-badge tone="warning">{{ 'ai.missingData' | t }}</app-badge>
               }
             </span>
           </div>
@@ -84,13 +85,13 @@
       </div>
 
       <form class="composer" (submit)="$event.preventDefault(); ask()">
-        <label class="sr-only" for="ai-question">Your question</label>
+        <label class="sr-only" for="ai-question">{{ 'ai.yourQuestion' | t }}</label>
         <textarea
           id="ai-question"
           class="textarea"
           rows="2"
           maxlength="2000"
-          placeholder="Ask a question about compliance, deadlines, requests… or hold the mic and talk"
+          [placeholder]="'ai.placeholder' | t"
           [value]="draft()"
           (input)="onInput($event)"
           (keydown)="onKey($event)"
@@ -108,7 +109,7 @@
           [loading]="asking()"
           [disabled]="!draft().trim()"
         >
-          <app-icon name="sparkles" [size]="16" /> Ask
+          <app-icon name="sparkles" [size]="16" /> {{ 'ai.ask' | t }}
         </button>
       </form>
     </div>

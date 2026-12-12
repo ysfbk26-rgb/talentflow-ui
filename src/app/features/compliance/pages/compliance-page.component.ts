@@ -3,6 +3,8 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { rxResource } from '@angular/core/rxjs-interop';
 import { of } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
+import { I18nService } from '../../../core/i18n/i18n.service';
+import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { EmployeesApiService } from '../../employees/services/employees-api.service';
 import {
   AppBadgeComponent,
@@ -48,6 +50,7 @@ type ComplianceTab = 'obligations' | 'learning' | 'paths' | 'rules';
     AppModalComponent,
     AppStatusPillComponent,
     MyLearningPanelComponent,
+    TranslatePipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './compliance-page.component.html',
@@ -64,6 +67,7 @@ export class CompliancePageComponent {
   protected readonly isEmployeeRole = computed(() => this.auth.hasRole('EMPLOYEE'));
   protected readonly exporting = signal(false);
   protected readonly auth = inject(AuthService);
+  protected readonly i18n = inject(I18nService);
 
   protected readonly isTraining = computed(() => this.auth.hasRole('TRAINING'));
   protected readonly isOrgWide = computed(() => this.auth.hasRole('TRAINING', 'FINANCE'));
@@ -133,7 +137,10 @@ export class CompliancePageComponent {
   protected readonly selectedObligation = signal<ObligationDto | null>(null);
 
   protected readonly formatRate = formatRate;
-  protected readonly sourceLabels = OBLIGATION_SOURCE_LABELS;
+  /** Translated obligation source label (PIFOR stays a code). */
+  protected sourceLabel(source: ObligationSource): string {
+    return source === 'PIFOR' ? OBLIGATION_SOURCE_LABELS.PIFOR : this.i18n.tEnum('compliance.sources', source);
+  }
   protected readonly states: readonly ObligationComplianceState[] = [
     'NON_COMPLIANT',
     'AT_RISK',
@@ -145,42 +152,42 @@ export class CompliancePageComponent {
     'CERTIFICATION',
   ];
 
-  protected readonly obligationColumns: readonly TableColumn<ObligationDto>[] = [
-    { key: 'employee', header: 'Employee', value: (o) => o.employee.fullName },
+  protected readonly obligationColumns = computed<readonly TableColumn<ObligationDto>[]>(() => [
+    { key: 'employee', header: this.i18n.t('common.employee'), value: (o) => o.employee.fullName },
     {
       key: 'subject',
-      header: 'Obligation',
+      header: this.i18n.t('common.obligation'),
       value: (o) => o.course?.title ?? o.certification?.name,
     },
-    { key: 'sources', header: 'Source', hideBelow: 'md' },
-    { key: 'targetDate', header: 'Target date' },
-    { key: 'trainingStatus', header: 'Training status', hideBelow: 'lg' },
-    { key: 'complianceStatus', header: 'Compliance' },
-  ];
+    { key: 'sources', header: this.i18n.t('common.source'), hideBelow: 'md' },
+    { key: 'targetDate', header: this.i18n.t('common.targetDate') },
+    { key: 'trainingStatus', header: this.i18n.t('compliance.trainingStatus'), hideBelow: 'lg' },
+    { key: 'complianceStatus', header: this.i18n.t('common.compliance') },
+  ]);
 
-  protected readonly pathColumns: readonly TableColumn<LearningPathProgressDto>[] = [
-    { key: 'employee', header: 'Employee', value: (p) => p.employee.fullName },
-    { key: 'pathName', header: 'Learning path' },
+  protected readonly pathColumns = computed<readonly TableColumn<LearningPathProgressDto>[]>(() => [
+    { key: 'employee', header: this.i18n.t('common.employee'), value: (p) => p.employee.fullName },
+    { key: 'pathName', header: this.i18n.t('common.learningPath') },
     {
       key: 'mandatory',
-      header: 'Mandatory done',
+      header: this.i18n.t('compliance.paths.mandatoryDone'),
       value: (p) => p.mandatoryCompleted,
       align: 'end',
     },
-    { key: 'progressPercent', header: 'Progress', align: 'end' },
-    { key: 'targetDate', header: 'Target date', hideBelow: 'md' },
-    { key: 'status', header: 'Status' },
-  ];
+    { key: 'progressPercent', header: this.i18n.t('common.progress'), align: 'end' },
+    { key: 'targetDate', header: this.i18n.t('common.targetDate'), hideBelow: 'md' },
+    { key: 'status', header: this.i18n.t('common.status') },
+  ]);
 
-  protected readonly ruleColumns: readonly TableColumn<PiforRuleDto>[] = [
-    { key: 'priority', header: 'Priority', align: 'end' },
-    { key: 'category', header: 'Category' },
-    { key: 'businessUnit', header: 'Primary BU' },
-    { key: 'roleRegex', header: 'Role regex' },
-    { key: 'targetGroup', header: 'Target group' },
-    { key: 'codes', header: 'PIFOR codes', value: (r) => r.codes.map((c) => c.code).join(' ') },
-    { key: 'matchedActiveEmployees', header: 'Matched', align: 'end' },
-  ];
+  protected readonly ruleColumns = computed<readonly TableColumn<PiforRuleDto>[]>(() => [
+    { key: 'priority', header: this.i18n.t('compliance.rules.priority'), align: 'end' },
+    { key: 'category', header: this.i18n.t('common.category') },
+    { key: 'businessUnit', header: this.i18n.t('compliance.rules.primaryBu') },
+    { key: 'roleRegex', header: this.i18n.t('compliance.rules.roleRegex') },
+    { key: 'targetGroup', header: this.i18n.t('compliance.rules.targetGroup') },
+    { key: 'codes', header: this.i18n.t('compliance.rules.codes'), value: (r) => r.codes.map((c) => c.code).join(' ') },
+    { key: 'matchedActiveEmployees', header: this.i18n.t('compliance.rules.matched'), align: 'end' },
+  ]);
 
   protected setTab(tab: ComplianceTab): void {
     this.tab.set(tab);
@@ -228,7 +235,10 @@ export class CompliancePageComponent {
       next: (saved) => {
         this.savingKey.set(null);
         this.clearDraft(param.key);
-        this.toasts.success('Saved ' + saved.key, 'Compliance results were recalculated.');
+        this.toasts.success(
+          this.i18n.t('compliance.savedToast', { key: saved.key }),
+          this.i18n.t('compliance.savedDetail'),
+        );
         this.refresh.update((n) => n + 1);
       },
       error: () => this.savingKey.set(null),
@@ -242,8 +252,8 @@ export class CompliancePageComponent {
         this.savingKey.set(null);
         this.clearDraft(param.key);
         this.toasts.success(
-          'Reset ' + saved.key,
-          'Restored default value ' + saved.defaultValue + '.',
+          this.i18n.t('compliance.resetToast', { key: saved.key }),
+          this.i18n.t('compliance.resetDetail', { value: saved.defaultValue }),
         );
         this.refresh.update((n) => n + 1);
       },
@@ -257,13 +267,12 @@ export class CompliancePageComponent {
       next: (result) => {
         this.recomputing.set(false);
         this.toasts.success(
-          'Compliance recalculated',
-          result.obligations +
-            ' obligations for ' +
-            result.activeEmployees +
-            ' active employees at ' +
-            result.referenceDate +
-            '.',
+          this.i18n.t('compliance.recomputedToast'),
+          this.i18n.t('compliance.recomputedDetail', {
+            obligations: result.obligations,
+            employees: result.activeEmployees,
+            date: result.referenceDate,
+          }),
         );
         this.refresh.update((n) => n + 1);
       },
@@ -286,7 +295,10 @@ export class CompliancePageComponent {
       next: (blob) => {
         this.exporting.set(false);
         saveBlob(blob, 'compliance-obligations.csv');
-        this.toasts.success('Export ready', 'compliance-obligations.csv downloaded.');
+        this.toasts.success(
+          this.i18n.t('compliance.exportReady'),
+          this.i18n.t('compliance.exportDetail', { file: 'compliance-obligations.csv' }),
+        );
       },
       error: () => this.exporting.set(false),
     });

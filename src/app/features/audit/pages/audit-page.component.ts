@@ -3,6 +3,8 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { rxResource } from '@angular/core/rxjs-interop';
 import { of } from 'rxjs';
 import type { Uuid } from '../../../core/api/api.models';
+import { I18nService } from '../../../core/i18n/i18n.service';
+import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import {
   AppBadgeComponent,
   AppCellDirective,
@@ -23,6 +25,7 @@ import { AuditApiService } from '../services/audit-api.service';
     AppCellDirective,
     AppDataTableComponent,
     AppModalComponent,
+    TranslatePipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './audit-page.component.html',
@@ -30,6 +33,7 @@ import { AuditApiService } from '../services/audit-api.service';
 })
 export class AuditPageComponent {
   private readonly api = inject(AuditApiService);
+  protected readonly i18n = inject(I18nService);
 
   protected readonly query = signal<AuditQuery>({ page: 0, size: 20 });
   protected readonly selectedId = signal<Uuid | null>(null);
@@ -46,13 +50,13 @@ export class AuditPageComponent {
     stream: ({ params }) => (params.id ? this.api.event(params.id) : of(null)),
   });
 
-  protected readonly columns: readonly TableColumn<AuditEventDto>[] = [
-    { key: 'occurredAt', header: 'When', width: '11rem' },
-    { key: 'eventType', header: 'Event' },
-    { key: 'entity', header: 'Entity', value: (e) => e.entityType + ' ' + (e.entityId ?? '') },
-    { key: 'actor', header: 'Actor', value: (e) => e.actorEmail ?? 'system', hideBelow: 'md' },
-    { key: 'message', header: 'Details', hideBelow: 'lg' },
-  ];
+  protected readonly columns = computed<readonly TableColumn<AuditEventDto>[]>(() => [
+    { key: 'occurredAt', header: this.i18n.t('audit.when'), width: '11rem' },
+    { key: 'eventType', header: this.i18n.t('audit.eventCol') },
+    { key: 'entity', header: this.i18n.t('audit.entity'), value: (e) => e.entityType + ' ' + (e.entityId ?? '') },
+    { key: 'actor', header: this.i18n.t('audit.actor'), value: (e) => e.actorEmail ?? 'system', hideBelow: 'md' },
+    { key: 'message', header: this.i18n.t('common.details'), hideBelow: 'lg' },
+  ]);
 
   protected onQueryChange(q: TableQuery): void {
     this.query.update((cur) => ({ ...cur, page: q.pageIndex, size: q.pageSize, search: q.search }));

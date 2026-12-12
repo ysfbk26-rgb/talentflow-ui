@@ -3,6 +3,8 @@ import { HttpClient } from '@angular/common/http';
 import type { Uuid } from '../../../core/api/api.models';
 import { API_BASE_URL } from '../../../core/config/api.config';
 import { AppButtonComponent, AppModalComponent, ToastService } from '../../../shared/ui';
+import { I18nService } from '../../../core/i18n/i18n.service';
+import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 
 export interface RemindTarget {
   readonly id: Uuid;
@@ -12,33 +14,33 @@ export interface RemindTarget {
 /** AT07: "Send reminder" modal (MANAGER for direct reports, TRAINING for anyone). */
 @Component({
   selector: 'app-remind-dialog',
-  imports: [AppButtonComponent, AppModalComponent],
+  imports: [AppButtonComponent, AppModalComponent, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-modal
       [open]="target() !== null"
-      [title]="'Send reminder to ' + (target()?.fullName ?? '')"
-      description="Creates an in-app notification for the employee and records an audit event."
+      [title]="'remind.title' | t: { name: target()?.fullName ?? '' }"
+      [description]="'remind.description' | t"
       (closed)="close()"
     >
       <form class="stack" (submit)="$event.preventDefault(); send()">
         <div class="field">
-          <label class="field__label" for="remind-message">Message (optional)</label>
+          <label class="field__label" for="remind-message">{{ 'remind.messageOptional' | t }}</label>
           <textarea
             id="remind-message"
             class="input"
             rows="4"
             maxlength="2000"
-            placeholder="Leave empty to send the default reminder about overdue and at-risk obligations."
+            [placeholder]="'remind.placeholder' | t"
             [value]="message()"
             (input)="message.set($any($event.target).value)"
           ></textarea>
         </div>
       </form>
       <div modal-footer class="cluster">
-        <button appButton variant="ghost" type="button" (click)="close()">Cancel</button>
+        <button appButton variant="ghost" type="button" (click)="close()">{{ 'common.cancel' | t }}</button>
         <button appButton type="button" [loading]="sending()" (click)="send()">
-          Send reminder
+          {{ 'common.sendReminder' | t }}
         </button>
       </div>
     </app-modal>
@@ -48,6 +50,7 @@ export class RemindDialogComponent {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = inject(API_BASE_URL);
   private readonly toasts = inject(ToastService);
+  private readonly i18n = inject(I18nService);
 
   readonly target = input<RemindTarget | null>(null);
   readonly closed = output<void>();
@@ -75,7 +78,10 @@ export class RemindDialogComponent {
       .subscribe({
         next: () => {
           this.sending.set(false);
-          this.toasts.success('Reminder sent', t.fullName + ' will see it in their notifications.');
+          this.toasts.success(
+            this.i18n.t('remind.sent'),
+            this.i18n.t('remind.sentDetail', { name: t.fullName }),
+          );
           this.close();
         },
         error: () => this.sending.set(false),

@@ -10,6 +10,8 @@ import {
 } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
+import { I18nService } from '../../../core/i18n/i18n.service';
+import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import {
   AppButtonComponent,
   AppCardComponent,
@@ -40,6 +42,7 @@ interface CodeCount {
   imports: [
     DatePipe,
     RouterLink,
+    TranslatePipe,
     AppButtonComponent,
     AppCardComponent,
     AppCellDirective,
@@ -56,7 +59,11 @@ export class ImportBatchPageComponent {
   readonly id = input.required<string>();
 
   private readonly api = inject(ImportsApiService);
-  protected readonly labels = IMPORT_SOURCE_LABELS;
+  protected readonly i18n = inject(I18nService);
+  protected sourceLabel(type: keyof typeof IMPORT_SOURCE_LABELS): string {
+    const key = 'imports.sources.' + type;
+    return this.i18n.has(key) ? this.i18n.t(key) : IMPORT_SOURCE_LABELS[type];
+  }
 
   protected readonly detail = rxResource({
     params: () => this.id(),
@@ -91,17 +98,17 @@ export class ImportBatchPageComponent {
     this.diagnostics.hasValue() ? this.diagnostics.value().totalElements : 0,
   );
 
-  protected readonly codeColumns: readonly TableColumn<CodeCount>[] = [
-    { key: 'code', header: 'Diagnostic code', sortable: true },
-    { key: 'count', header: 'Rows', sortable: true, align: 'end' },
-  ];
-  protected readonly diagColumns: readonly TableColumn<ImportDiagnostic>[] = [
-    { key: 'sourceRowNumber', header: 'Row', width: '80px' },
-    { key: 'severity', header: 'Severity' },
-    { key: 'code', header: 'Code' },
-    { key: 'disposition', header: 'Disposition', hideBelow: 'md' },
-    { key: 'message', header: 'Message' },
-  ];
+  protected readonly codeColumns = computed<readonly TableColumn<CodeCount>[]>(() => [
+    { key: 'code', header: this.i18n.t('imports.batch.diagnosticCode'), sortable: true },
+    { key: 'count', header: this.i18n.t('common.rows'), sortable: true, align: 'end' },
+  ]);
+  protected readonly diagColumns = computed<readonly TableColumn<ImportDiagnostic>[]>(() => [
+    { key: 'sourceRowNumber', header: this.i18n.t('imports.batch.row'), width: '80px' },
+    { key: 'severity', header: this.i18n.t('imports.batch.severity') },
+    { key: 'code', header: this.i18n.t('common.code') },
+    { key: 'disposition', header: this.i18n.t('imports.batch.disposition'), hideBelow: 'md' },
+    { key: 'message', header: this.i18n.t('common.message') },
+  ]);
 
   constructor() {
     // A new batch id starts again from the first diagnostics page.

@@ -3,6 +3,8 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { rxResource } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
+import { I18nService } from '../../../core/i18n/i18n.service';
+import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { finalize } from 'rxjs';
 import {
   AppBadgeComponent,
@@ -29,6 +31,7 @@ import { ImportsApiService } from '../services/imports-api.service';
   imports: [
     DatePipe,
     DecimalPipe,
+    TranslatePipe,
     ReactiveFormsModule,
     AppBadgeComponent,
     AppButtonComponent,
@@ -46,8 +49,12 @@ export class ImportsPageComponent {
   private readonly router = inject(Router);
   private readonly toasts = inject(ToastService);
   private readonly fb = inject(NonNullableFormBuilder);
+  protected readonly i18n = inject(I18nService);
 
-  protected readonly labels = IMPORT_SOURCE_LABELS;
+  protected sourceLabel(type: ImportSourceType): string {
+    const key = 'imports.sources.' + type;
+    return this.i18n.has(key) ? this.i18n.t(key) : IMPORT_SOURCE_LABELS[type];
+  }
   protected readonly query = signal<BatchQuery>({ page: 0, size: 20 });
   protected readonly batches = rxResource({
     params: () => this.query(),
@@ -63,19 +70,19 @@ export class ImportsPageComponent {
   );
   protected readonly sourceTypeOptions = computed(() =>
     (this.sourceTypes.hasValue() ? [...this.sourceTypes.value()] : []).sort((a, b) =>
-      IMPORT_SOURCE_LABELS[a].localeCompare(IMPORT_SOURCE_LABELS[b]),
+      this.sourceLabel(a).localeCompare(this.sourceLabel(b), this.i18n.locale()),
     ),
   );
 
-  protected readonly columns: readonly TableColumn<ImportBatchSummary>[] = [
-    { key: 'fileName', header: 'File' },
-    { key: 'status', header: 'Status' },
-    { key: 'rowCount', header: 'Rows', align: 'end' },
-    { key: 'importedCount', header: 'Imported', align: 'end' },
-    { key: 'diagnosticCount', header: 'Diagnostics', align: 'end' },
-    { key: 'importedBy', header: 'Imported by', hideBelow: 'lg' },
-    { key: 'startedAt', header: 'Started', hideBelow: 'md' },
-  ];
+  protected readonly columns = computed<readonly TableColumn<ImportBatchSummary>[]>(() => [
+    { key: 'fileName', header: this.i18n.t('imports.file') },
+    { key: 'status', header: this.i18n.t('common.status') },
+    { key: 'rowCount', header: this.i18n.t('common.rows'), align: 'end' },
+    { key: 'importedCount', header: this.i18n.t('common.imported'), align: 'end' },
+    { key: 'diagnosticCount', header: this.i18n.t('common.diagnostics'), align: 'end' },
+    { key: 'importedBy', header: this.i18n.t('imports.importedBy'), hideBelow: 'lg' },
+    { key: 'startedAt', header: this.i18n.t('imports.started'), hideBelow: 'md' },
+  ]);
 
   protected readonly uploadOpen = signal(false);
   protected readonly uploading = signal(false);
@@ -122,13 +129,12 @@ export class ImportsPageComponent {
       .subscribe({
         next: (batch) => {
           this.toasts.success(
-            'Import finished',
-            batch.fileName +
-              ': ' +
-              batch.importedCount +
-              ' imported, ' +
-              batch.diagnosticCount +
-              ' diagnostic(s).',
+            this.i18n.t('imports.finished'),
+            this.i18n.t('imports.finishedDetail', {
+              file: batch.fileName,
+              imported: batch.importedCount,
+              diagnostics: batch.diagnosticCount,
+            }),
           );
           this.uploadOpen.set(false);
           this.batches.reload();

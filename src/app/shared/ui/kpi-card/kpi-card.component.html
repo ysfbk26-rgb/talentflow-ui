@@ -9,7 +9,7 @@
 } @else {
   <p class="value tabular">
     @if (isNumber()) {
-      {{ value() | number }}
+      {{ value() | number: undefined : i18n.locale() }}
     } @else {
       {{ value() ?? '-' }}
     }
@@ -22,7 +22,7 @@
   @if (delta(); as delta) {
     <span class="delta delta--{{ deltaTone() }}">
       <app-icon [name]="trend() === 'down' ? 'trending-down' : 'trending-up'" [size]="13" />
-      {{ delta > 0 ? '+' : '' }}{{ delta | number: '1.0-1' }}{{ deltaSuffix() }}
+      {{ delta > 0 ? '+' : '' }}{{ delta | number: '1.0-1' : i18n.locale() }}{{ deltaSuffix() }}
     </span>
   }
   @if (hint()) {

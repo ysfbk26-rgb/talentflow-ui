@@ -1,16 +1,15 @@
 <div class="page">
   <header class="page-header">
     <div>
-      <h2 class="page-header__title">IFCAM sync</h2>
+      <h2 class="page-header__title">{{ 'ifcam.title' | t }}</h2>
       <p class="page-header__subtitle">
-        Full 28-column directory synchronization against the previous directory, with immutable
-        ExternalIds, a field-level Change Report and the M000–M008 employee movements.
+        {{ 'ifcam.subtitle' | t }}
       </p>
     </div>
     <div class="page-header__actions">
       @if (tab() === 'sync') {
         <button appButton variant="primary" type="button" [loading]="running()" (click)="runSync()">
-          <app-icon name="sync" [size]="16" /> Run IFCAM Sync
+          <app-icon name="sync" [size]="16" /> {{ 'ifcam.runSync' | t }}
         </button>
       } @else {
         <button
@@ -20,13 +19,13 @@
           [loading]="applying()"
           (click)="applyMovements()"
         >
-          <app-icon name="clock" [size]="16" /> Apply Due Movements
+          <app-icon name="clock" [size]="16" /> {{ 'ifcam.applyDue' | t }}
         </button>
       }
     </div>
   </header>
 
-  <div class="segmented" role="tablist" aria-label="IFCAM views">
+  <div class="segmented" role="tablist" [attr.aria-label]="'ifcam.views' | t">
     <button
       type="button"
       role="tab"
@@ -35,7 +34,7 @@
       [class.is-active]="tab() === 'sync'"
       (click)="setTab('sync')"
     >
-      Sync runs &amp; Change Report
+      {{ 'ifcam.tabs.sync' | t }}
     </button>
     <button
       type="button"
@@ -45,9 +44,9 @@
       [class.is-active]="tab() === 'movements'"
       (click)="setTab('movements')"
     >
-      Employee movements
+      {{ 'ifcam.tabs.movements' | t }}
       @if (pendingDue() > 0) {
-        <app-badge tone="warning">{{ pendingDue() }} due</app-badge>
+        <app-badge tone="warning">{{ 'ifcam.due' | t: { count: pendingDue() } }}</app-badge>
       }
     </button>
   </div>
@@ -55,39 +54,39 @@
   @if (tab() === 'sync') {
     <div class="grid grid--kpis">
       <app-kpi-card
-        label="Total rows"
+        [label]="'ifcam.kpi.totalRows' | t"
         icon="layers"
         [value]="run()?.totalRows"
         [loading]="detail.isLoading()"
-        hint="Exported 28-column rows"
+        [hint]="'ifcam.kpi.totalRowsHint' | t"
       />
       <app-kpi-card
-        label="Added"
+        [label]="'status.ADDED' | t"
         tone="success"
         [value]="run()?.addedCount"
         [loading]="detail.isLoading()"
-        hint="New joiners and new records"
+        [hint]="'ifcam.kpi.addedHint' | t"
       />
       <app-kpi-card
-        label="Removed"
+        [label]="'status.REMOVED' | t"
         tone="danger"
         [value]="run()?.removedCount"
         [loading]="detail.isLoading()"
-        hint="Departures"
+        [hint]="'ifcam.kpi.removedHint' | t"
       />
       <app-kpi-card
-        label="Modified"
+        [label]="'status.MODIFIED' | t"
         tone="warning"
         [value]="run()?.modifiedCount"
         [loading]="detail.isLoading()"
-        [hint]="(run()?.modifiedRecords ?? 0) + ' records changed'"
+        [hint]="'ifcam.kpi.recordsChanged' | t: { count: run()?.modifiedRecords ?? 0 }"
       />
     </div>
 
     <app-card>
       <div class="toolbar">
         <div class="field run-select">
-          <label class="field__label" for="ifcam-run">Sync run</label>
+          <label class="field__label" for="ifcam-run">{{ 'ifcam.syncRun' | t }}</label>
           <select
             id="ifcam-run"
             class="select"
@@ -95,12 +94,19 @@
             (change)="selectRun($event)"
           >
             @if (runList().length === 0) {
-              <option value="">No sync run yet</option>
+              <option value="">{{ 'ifcam.noRun' | t }}</option>
             }
             @for (r of runList(); track r.id) {
               <option [value]="r.id">
-                {{ r.startedAt | date: 'medium' }} · ref {{ r.referenceDate }} ·
-                {{ r.totalRows }} rows
+                {{
+                  'ifcam.runOption'
+                    | t
+                      : {
+                          date: (r.startedAt | date: 'medium' : undefined : i18n.locale()) ?? '',
+                          ref: r.referenceDate,
+                          rows: r.totalRows,
+                        }
+                }}
               </option>
             }
           </select>
@@ -114,7 +120,7 @@
             [loading]="downloading() === 'directory'"
             (click)="download('directory')"
           >
-            <app-icon name="upload" [size]="16" /> Download 28-col Directory CSV
+            <app-icon name="upload" [size]="16" /> {{ 'ifcam.downloadDirectory' | t }}
           </button>
           <button
             appButton
@@ -124,20 +130,20 @@
             [loading]="downloading() === 'change-report'"
             (click)="download('change-report')"
           >
-            <app-icon name="clipboard" [size]="16" /> Download Change Report CSV
+            <app-icon name="clipboard" [size]="16" /> {{ 'ifcam.downloadChangeReport' | t }}
           </button>
         </div>
       </div>
       @if (run(); as r) {
         <p class="text-sm text-secondary run-meta">
-          Baseline <span class="mono">{{ r.baselineLabel }}</span> · {{ r.message }}
+          {{ 'ifcam.baseline' | t }} <span class="mono">{{ r.baselineLabel }}</span> · {{ r.message }}
           @if (r.actorEmail) {
-            · by {{ r.actorEmail }}
+            · {{ 'ifcam.by' | t: { email: r.actorEmail } }}
           }
         </p>
         @if (exceptionCodes().length) {
           <div class="cluster exceptions">
-            <span class="text-sm text-secondary">Exceptions:</span>
+            <span class="text-sm text-secondary">{{ 'ifcam.exceptions' | t }}</span>
             @for (e of exceptionCodes(); track e[0]) {
               <app-badge [tone]="e[0].startsWith('MANAGER_PRM') ? 'info' : 'warning'"
                 >{{ e[0] }} · {{ e[1] }}</app-badge
@@ -150,12 +156,12 @@
 
     <app-data-table
       mode="server"
-      caption="Change Report"
-      searchPlaceholder="Search ExternalId or value"
-      emptyTitle="No changes"
-      emptyMessage="Run an IFCAM sync, or adjust the filters."
+      [caption]="'ifcam.changeReport' | t"
+      [searchPlaceholder]="'ifcam.searchChanges' | t"
+      [emptyTitle]="'ifcam.noChanges' | t"
+      [emptyMessage]="'ifcam.noChangesMessage' | t"
       [rows]="changeRows()"
-      [columns]="changeColumns"
+      [columns]="changeColumns()"
       [loading]="changes.isLoading()"
       [totalItems]="changeTotal()"
       [pageIndex]="query().page ?? 0"
@@ -166,11 +172,11 @@
       (queryChange)="onChangeQuery($event)"
     >
       <div table-actions class="filters">
-        <label class="sr-only" for="ifcam-action">Action</label>
+        <label class="sr-only" for="ifcam-action">{{ 'ifcam.action' | t }}</label>
         <select id="ifcam-action" class="select select--sm" (change)="onActionFilter($event)">
-          <option value="">All actions</option>
+          <option value="">{{ 'ifcam.allActions' | t }}</option>
           @for (a of actions; track a) {
-            <option [value]="a">{{ a }}</option>
+            <option [value]="a">{{ ('status.' + a) | t }}</option>
           }
         </select>
       </div>
@@ -178,7 +184,7 @@
         <span class="mono">{{ c.externalId }}</span>
       </ng-template>
       <ng-template appCell="action" [appCellOf]="changeRows()" let-c>
-        <app-badge [tone]="tone(c.action)">{{ c.action }}</app-badge>
+        <app-badge [tone]="tone(c.action)">{{ ('status.' + c.action) | t }}</app-badge>
       </ng-template>
       <ng-template appCell="field" [appCellOf]="changeRows()" let-c>
         <span class="mono">{{ c.field }}</span>
@@ -192,12 +198,12 @@
     </app-data-table>
   } @else {
     <app-data-table
-      caption="Employee movements"
-      searchPlaceholder="Search movement, scenario or employee"
-      emptyTitle="No movements"
-      emptyMessage="Import Employee_Movements.csv (MOVEMENTS) on the Data imports page."
+      [caption]="'ifcam.tabs.movements' | t"
+      [searchPlaceholder]="'ifcam.searchMovements' | t"
+      [emptyTitle]="'ifcam.noMovements' | t"
+      [emptyMessage]="'ifcam.noMovementsMessage' | t"
       [rows]="movementRows()"
-      [columns]="movementColumns"
+      [columns]="movementColumns()"
       [loading]="movements.isLoading()"
       [paginated]="false"
       [rowClickable]="true"
@@ -217,11 +223,11 @@
       </ng-template>
       <ng-template appCell="status" [appCellOf]="movementRows()" let-m>
         @if (m.status === 'APPLIED') {
-          <app-badge tone="success">Applied</app-badge>
+          <app-badge tone="success">{{ 'status.APPLIED' | t }}</app-badge>
         } @else if (m.due) {
-          <app-badge tone="warning">Pending</app-badge>
+          <app-badge tone="warning">{{ 'status.PENDING' | t }}</app-badge>
         } @else {
-          <app-badge tone="neutral">Scheduled</app-badge>
+          <app-badge tone="neutral">{{ 'status.SCHEDULED' | t }}</app-badge>
         }
       </ng-template>
     </app-data-table>
@@ -230,18 +236,22 @@
   <app-modal
     size="lg"
     [open]="selectedChange() !== null"
-    [title]="(selectedChange()?.action ?? '') + ' · ' + (selectedChange()?.externalId ?? '')"
-    [description]="'Field ' + (selectedChange()?.field ?? '')"
+    [title]="
+      (selectedChange()?.action ? (('status.' + selectedChange()!.action) | t) : '') +
+      ' · ' +
+      (selectedChange()?.externalId ?? '')
+    "
+    [description]="'ifcam.fieldDescription' | t: { field: selectedChange()?.field ?? '' }"
     (closed)="selectedChange.set(null)"
   >
     @if (selectedChange(); as c) {
       <div class="diff">
         <div class="diff__side">
-          <h3 class="section-title">Before</h3>
+          <h3 class="section-title">{{ 'common.before' | t }}</h3>
           <pre class="diff__code diff__code--before">{{ pretty(c.before) || '—' }}</pre>
         </div>
         <div class="diff__side">
-          <h3 class="section-title">After</h3>
+          <h3 class="section-title">{{ 'common.after' | t }}</h3>
           <pre class="diff__code diff__code--after">{{ pretty(c.after) || '—' }}</pre>
         </div>
       </div>
@@ -260,26 +270,26 @@
     @if (selectedMovement(); as m) {
       <div class="stack">
         <dl class="detail-list">
-          <dt>Status</dt>
+          <dt>{{ 'common.status' | t }}</dt>
           <dd><app-status-pill [status]="m.status" /></dd>
-          <dt>Effective</dt>
+          <dt>{{ 'ifcam.effective' | t }}</dt>
           <dd>{{ m.effectiveDate }}</dd>
           <dt>ExternalId</dt>
           <dd class="mono">{{ m.currentExternalId ?? m.externalIdBefore ?? '—' }}</dd>
           @if (m.processedAt) {
-            <dt>Applied</dt>
-            <dd>{{ m.processedAt | date: 'medium' }}</dd>
+            <dt>{{ 'status.APPLIED' | t }}</dt>
+            <dd>{{ m.processedAt | date: 'medium' : undefined : i18n.locale() }}</dd>
           }
-          <dt>Notes</dt>
+          <dt>{{ 'common.notes' | t }}</dt>
           <dd>{{ m.message ?? '—' }}</dd>
         </dl>
         <div class="diff">
           <div class="diff__side">
-            <h3 class="section-title">Before JSON</h3>
+            <h3 class="section-title">{{ 'ifcam.beforeJson' | t }}</h3>
             <pre class="diff__code diff__code--before">{{ pretty(m.beforeJson) }}</pre>
           </div>
           <div class="diff__side">
-            <h3 class="section-title">After JSON</h3>
+            <h3 class="section-title">{{ 'ifcam.afterJson' | t }}</h3>
             <pre class="diff__code diff__code--after">{{ pretty(m.afterJson) }}</pre>
           </div>
         </div>

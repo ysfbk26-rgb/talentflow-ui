@@ -2,6 +2,8 @@ import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { AuthService } from '../../../core/auth/auth.service';
+import { I18nService } from '../../../core/i18n/i18n.service';
+import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { RemindDialogComponent, RemindTarget } from '../components/remind-dialog.component';
 import { of } from 'rxjs';
 import {
@@ -33,6 +35,7 @@ import { EmployeesApiService } from '../services/employees-api.service';
     AppModalComponent,
     AppStatusPillComponent,
     RemindDialogComponent,
+    TranslatePipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './employees-page.component.html',
@@ -41,6 +44,7 @@ import { EmployeesApiService } from '../services/employees-api.service';
 export class EmployeesPageComponent {
   private readonly api = inject(EmployeesApiService);
   private readonly auth = inject(AuthService);
+  protected readonly i18n = inject(I18nService);
   protected readonly remindTarget = signal<RemindTarget | null>(null);
   protected readonly isTraining = computed(() => this.auth.hasRole('TRAINING'));
   protected readonly isManager = computed(() => this.auth.hasRole('MANAGER'));
@@ -76,16 +80,16 @@ export class EmployeesPageComponent {
   });
 
   protected readonly initials = initialsOf;
-  protected readonly columns: readonly TableColumn<EmployeeSummary>[] = [
-    { key: 'fullName', header: 'Employee' },
-    { key: 'employeeType', header: 'Type', hideBelow: 'md' },
-    { key: 'businessUnit', header: 'Business unit', value: (e) => e.businessUnit?.name },
-    { key: 'teamName', header: 'Team', hideBelow: 'lg' },
-    { key: 'jobTitle', header: 'Job title', hideBelow: 'md' },
-    { key: 'manager', header: 'Manager', value: (e) => e.manager?.fullName, hideBelow: 'lg' },
-    { key: 'active', header: 'Status' },
+  protected readonly columns = computed<readonly TableColumn<EmployeeSummary>[]>(() => [
+    { key: 'fullName', header: this.i18n.t('common.employee') },
+    { key: 'employeeType', header: this.i18n.t('common.type'), hideBelow: 'md' },
+    { key: 'businessUnit', header: this.i18n.t('common.businessUnit'), value: (e) => e.businessUnit?.name },
+    { key: 'teamName', header: this.i18n.t('common.team'), hideBelow: 'lg' },
+    { key: 'jobTitle', header: this.i18n.t('common.jobTitle'), hideBelow: 'md' },
+    { key: 'manager', header: this.i18n.t('common.manager'), value: (e) => e.manager?.fullName, hideBelow: 'lg' },
+    { key: 'active', header: this.i18n.t('common.status') },
     { key: 'actions', header: '', searchable: false, align: 'end' },
-  ];
+  ]);
 
   protected onQueryChange(change: TableQuery): void {
     this.query.update((q) => ({

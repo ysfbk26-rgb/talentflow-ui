@@ -11,6 +11,8 @@ import {
 import { rxResource } from '@angular/core/rxjs-interop';
 import { of } from 'rxjs';
 import type { Uuid } from '../../../core/api/api.models';
+import { I18nService } from '../../../core/i18n/i18n.service';
+import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { AppButtonComponent, AppModalComponent, ToastService } from '../../../shared/ui';
 import { AssignmentsApiService } from '../../compliance/services/assignments-api.service';
 import { EmployeeQuery } from '../../employees/models/employee.models';
@@ -20,7 +22,7 @@ import { CatalogueApiService } from '../services/catalogue-api.service';
 /** AT01: TRAINING bulk mandatory assignment (course, target date, employees or a whole business unit). */
 @Component({
   selector: 'app-bulk-assign-dialog',
-  imports: [AppButtonComponent, AppModalComponent],
+  imports: [AppButtonComponent, AppModalComponent, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .picker {
@@ -43,35 +45,35 @@ import { CatalogueApiService } from '../services/catalogue-api.service';
     <app-modal
       size="lg"
       [open]="open()"
-      title="Bulk assign mandatory learning"
-      description="Creates one mandatory assignment per employee (duplicates are skipped), notifies each employee and recomputes compliance."
+      [title]="'catalogue.bulk.title' | t"
+      [description]="'catalogue.bulk.description' | t"
       (closed)="closed.emit()"
     >
       <form class="stack" (submit)="$event.preventDefault(); save()">
         <div class="form-row">
           <div class="field">
-            <label class="field__label" for="ba-course-search">Course (active only)</label>
+            <label class="field__label" for="ba-course-search">{{ 'catalogue.bulk.courseActiveOnly' | t }}</label>
             <input
               id="ba-course-search"
               class="input"
-              placeholder="Search course code or title"
+              [placeholder]="'catalogue.bulk.searchCourse' | t"
               [value]="courseSearch()"
               (input)="courseSearch.set($any($event.target).value)"
             />
             <select
               class="select"
-              aria-label="Course"
+              [attr.aria-label]="'common.course' | t"
               [value]="courseId()"
               (change)="courseId.set($any($event.target).value)"
             >
-              <option value="">Select a course</option>
+              <option value="">{{ 'catalogue.bulk.selectCourse' | t }}</option>
               @for (c of courseOptions(); track c.id) {
                 <option [value]="c.id">{{ c.courseCode }} · {{ c.title }}</option>
               }
             </select>
           </div>
           <div class="field">
-            <label class="field__label" for="ba-due">Target date</label>
+            <label class="field__label" for="ba-due">{{ 'common.targetDate' | t }}</label>
             <input
               id="ba-due"
               class="input"
@@ -84,25 +86,25 @@ import { CatalogueApiService } from '../services/catalogue-api.service';
         </div>
         <div class="form-row">
           <div class="field">
-            <label class="field__label" for="ba-bu">Business unit</label>
+            <label class="field__label" for="ba-bu">{{ 'common.businessUnit' | t }}</label>
             <select
               id="ba-bu"
               class="select"
               [value]="unitId()"
               (change)="unitId.set($any($event.target).value)"
             >
-              <option value="">All business units</option>
+              <option value="">{{ 'common.filters.allBusinessUnits' | t }}</option>
               @for (u of units(); track u.id) {
                 <option [value]="u.id">{{ u.name }}</option>
               }
             </select>
           </div>
           <div class="field">
-            <label class="field__label" for="ba-search">Employees</label>
+            <label class="field__label" for="ba-search">{{ 'common.employees' | t }}</label>
             <input
               id="ba-search"
               class="input"
-              placeholder="Search name or email"
+              [placeholder]="'catalogue.bulk.searchEmployees' | t"
               [value]="employeeSearch()"
               (input)="employeeSearch.set($any($event.target).value)"
             />
@@ -110,14 +112,14 @@ import { CatalogueApiService } from '../services/catalogue-api.service';
         </div>
         <div class="cluster">
           <button appButton size="sm" variant="secondary" type="button" (click)="selectAllShown()">
-            Select all shown ({{ employeeRows().length }})
+            {{ 'catalogue.bulk.selectAllShown' | t: { count: employeeRows().length } }}
           </button>
           <button appButton size="sm" variant="ghost" type="button" (click)="selected.set({})">
-            Clear
+            {{ 'catalogue.bulk.clear' | t }}
           </button>
-          <span class="cell-secondary">{{ selectedCount() }} selected</span>
+          <span class="cell-secondary">{{ 'catalogue.bulk.selected' | t: { count: selectedCount() } }}</span>
         </div>
-        <div class="picker" role="group" aria-label="Employees">
+        <div class="picker" role="group" [attr.aria-label]="'common.employees' | t">
           @for (e of employeeRows(); track e.id) {
             <label [for]="'ba-e-' + e.id">
               <input
@@ -129,11 +131,11 @@ import { CatalogueApiService } from '../services/catalogue-api.service';
               {{ e.fullName }} <span class="cell-secondary">{{ e.businessUnit?.name ?? '' }}</span>
             </label>
           } @empty {
-            <span class="cell-secondary">No active employees match.</span>
+            <span class="cell-secondary">{{ 'catalogue.bulk.noMatch' | t }}</span>
           }
         </div>
         <div class="field">
-          <label class="field__label" for="ba-notes">Notes (optional)</label>
+          <label class="field__label" for="ba-notes">{{ 'catalogue.bulk.notesOptional' | t }}</label>
           <input
             id="ba-notes"
             class="input"
@@ -144,9 +146,9 @@ import { CatalogueApiService } from '../services/catalogue-api.service';
         </div>
       </form>
       <div modal-footer class="cluster">
-        <button appButton variant="ghost" type="button" (click)="closed.emit()">Cancel</button>
+        <button appButton variant="ghost" type="button" (click)="closed.emit()">{{ 'common.cancel' | t }}</button>
         <button appButton type="button" [loading]="saving()" [disabled]="!valid()" (click)="save()">
-          Assign to {{ selectedCount() }} employee(s)
+          {{ 'catalogue.bulk.assignTo' | t: { count: selectedCount() } }}
         </button>
       </div>
     </app-modal>
@@ -157,6 +159,7 @@ export class BulkAssignDialogComponent {
   private readonly catalogueApi = inject(CatalogueApiService);
   private readonly employeesApi = inject(EmployeesApiService);
   private readonly toasts = inject(ToastService);
+  private readonly i18n = inject(I18nService);
 
   readonly open = input(false);
   /** Optional pre-selected course. */
@@ -254,13 +257,12 @@ export class BulkAssignDialogComponent {
         next: (res) => {
           this.saving.set(false);
           this.toasts.success(
-            'Mandatory learning assigned',
-            res.created +
-              ' created · ' +
-              res.skippedDuplicates +
-              ' already assigned (' +
-              res.courseCode +
-              ')',
+            this.i18n.t('catalogue.bulk.assignedToast'),
+            this.i18n.t('catalogue.bulk.assignedDetail', {
+              created: res.created,
+              skipped: res.skippedDuplicates,
+              code: res.courseCode,
+            }),
           );
           this.closed.emit();
         },

@@ -1,15 +1,14 @@
 <div class="page">
   <header class="page-header">
     <div>
-      <h2 class="page-header__title">Training requests</h2>
+      <h2 class="page-header__title">{{ 'requests.title' | t }}</h2>
       <p class="page-header__subtitle">
-        Sequential approvals: Manager, then Training, then Finance for paid requests. Any rejection
-        ends the request.
+        {{ 'requests.subtitle' | t }}
       </p>
     </div>
     <div class="page-header__actions">
       <button appButton variant="primary" type="button" (click)="openNew()">
-        <app-icon name="plus" [size]="16" /> New request
+        <app-icon name="plus" [size]="16" /> {{ 'requests.newRequest' | t }}
       </button>
     </div>
   </header>
@@ -25,7 +24,7 @@
         [attr.aria-selected]="tab() === 'requests'"
         (click)="setTab('requests')"
       >
-        Requests &amp; approval queue
+        {{ 'requests.tabs.queue' | t }}
       </button>
       <button
         appButton
@@ -36,7 +35,7 @@
         [attr.aria-selected]="tab() === 'approvers'"
         (click)="setTab('approvers')"
       >
-        Approver configuration
+        {{ 'requests.tabs.approvers' | t }}
       </button>
     </div>
   }
@@ -45,12 +44,12 @@
     @case ('requests') {
       <app-data-table
         mode="server"
-        caption="Training requests"
-        searchPlaceholder="Search code, employee or course"
-        emptyTitle="No requests"
-        emptyMessage="No training request matches these filters for your scope."
+        [caption]="'requests.title' | t"
+        [searchPlaceholder]="'requests.search' | t"
+        [emptyTitle]="'requests.emptyTitle' | t"
+        [emptyMessage]="'requests.emptyMessage' | t"
         [rows]="rows()"
-        [columns]="columns"
+        [columns]="columns()"
         [loading]="requests.isLoading()"
         [totalItems]="total()"
         [pageIndex]="query().page ?? 0"
@@ -61,18 +60,18 @@
         (queryChange)="onQueryChange($event)"
       >
         <div table-actions class="filters">
-          <label class="sr-only" for="request-state">State</label>
+          <label class="sr-only" for="request-state">{{ 'common.state' | t }}</label>
           <select id="request-state" class="select select--sm" (change)="onStateFilter($event)">
-            <option value="">All states</option>
+            <option value="">{{ 'common.filters.allStates' | t }}</option>
             @for (state of states; track state) {
-              <option [value]="state">{{ state }}</option>
+              <option [value]="state">{{ ('status.' + state) | t }}</option>
             }
           </select>
-          <label class="sr-only" for="request-paid">Cost</label>
+          <label class="sr-only" for="request-paid">{{ 'common.cost' | t }}</label>
           <select id="request-paid" class="select select--sm" (change)="onPaidFilter($event)">
-            <option value="">Paid and free</option>
-            <option value="true">Paid only</option>
-            <option value="false">Free only</option>
+            <option value="">{{ 'common.filters.paidAndFree' | t }}</option>
+            <option value="true">{{ 'common.filters.paidOnly' | t }}</option>
+            <option value="false">{{ 'common.filters.freeOnly' | t }}</option>
           </select>
           @if (isApprover()) {
             <button
@@ -83,13 +82,13 @@
               [attr.aria-pressed]="!!query().pendingMyApproval"
               (click)="togglePendingMine()"
             >
-              <app-icon name="inbox" [size]="16" /> Pending my approval
+              <app-icon name="inbox" [size]="16" /> {{ 'requests.pendingMine' | t }}
             </button>
           }
         </div>
         <ng-template appCell="requestCode" [appCellOf]="rows()" let-r>
           <span class="cell-primary mono">{{ r.requestCode }}</span>
-          <span class="cell-secondary">{{ r.requestDate | date: 'mediumDate' }}</span>
+          <span class="cell-secondary">{{ r.requestDate | date: 'mediumDate' : undefined : i18n.locale() }}</span>
         </ng-template>
         <ng-template appCell="employee" [appCellOf]="rows()" let-r>
           <span class="cell-primary">{{ r.employee.fullName }}</span>
@@ -98,23 +97,23 @@
         <ng-template appCell="subject" [appCellOf]="rows()" let-r>
           <span class="cell-primary">{{ r.title ?? '-' }}</span>
           <span class="cell-secondary">{{
-            r.courseCode ?? (r.subjectType === 'CERTIFICATION' ? 'Certification' : 'Free text')
+            r.courseCode ?? ((r.subjectType === 'CERTIFICATION' ? 'common.certification' : 'requests.freeText') | t)
           }}</span>
         </ng-template>
         <ng-template appCell="cost" [appCellOf]="rows()" let-r>
-          <span class="tabular">{{ r.costEur | currency: 'EUR' }}</span>
+          <span class="tabular">{{ r.costEur | currency: 'EUR' : 'symbol' : undefined : i18n.locale() }}</span>
         </ng-template>
         <ng-template appCell="stages" [appCellOf]="rows()" let-r>
-          <ol class="stages" aria-label="Approval stages">
+          <ol class="stages" [attr.aria-label]="'requests.approvalStages' | t">
             @for (s of stageStates(r); track s.role) {
-              <li class="stage stage--{{ s.visual }}">{{ s.role }}</li>
+              <li class="stage stage--{{ s.visual }}">{{ ('roles.' + s.role) | t }}</li>
             }
           </ol>
         </ng-template>
         <ng-template appCell="state" [appCellOf]="rows()" let-r>
           <app-status-pill [status]="r.state" />
           @if (r.canDecide) {
-            <app-badge tone="warning">Your action</app-badge>
+            <app-badge tone="warning">{{ 'requests.yourAction' | t }}</app-badge>
           }
         </ng-template>
       </app-data-table>
@@ -123,8 +122,8 @@
       <div class="approver-grid">
         @for (cfg of approverRows(); track cfg.role) {
           <app-card
-            [title]="cfg.sequenceNo + '. ' + cfg.role"
-            [subtitle]="cfg.paidOnly ? 'Paid requests only' : 'All requests'"
+            [title]="cfg.sequenceNo + '. ' + (('roles.' + cfg.role) | t)"
+            [subtitle]="(cfg.paidOnly ? 'requests.paidOnly' : 'requests.allRequests') | t"
           >
             <p class="text-sm text-secondary">{{ cfg.defaultRule }}</p>
             @if (cfg.approvers.length) {
@@ -137,7 +136,7 @@
                 }
               </ul>
             } @else {
-              <app-badge tone="neutral">Default rule</app-badge>
+              <app-badge tone="neutral">{{ 'requests.defaultRule' | t }}</app-badge>
             }
             @if (isTraining()) {
               <div class="approver-actions">
@@ -148,7 +147,7 @@
                   type="button"
                   (click)="pickRole(cfg.role)"
                 >
-                  Change approver
+                  {{ 'requests.changeApprover' | t }}
                 </button>
               </div>
             }
@@ -162,7 +161,7 @@
   <app-modal
     size="lg"
     [open]="selectedId() !== null"
-    [title]="selected()?.requestCode ?? 'Request'"
+    [title]="selected()?.requestCode ?? ('requests.request' | t)"
     [description]="
       selected() ? selected()!.employee.fullName + ' · ' + (selected()!.title ?? '') : ''
     "
@@ -170,40 +169,40 @@
   >
     @if (selected(); as r) {
       <div class="stack">
-        <ol class="stages stages--lg" aria-label="Approval stages">
+        <ol class="stages stages--lg" [attr.aria-label]="'requests.approvalStages' | t">
           @for (s of stageStates(r); track s.role) {
-            <li class="stage stage--{{ s.visual }}">{{ s.role }}</li>
+            <li class="stage stage--{{ s.visual }}">{{ ('roles.' + s.role) | t }}</li>
           }
         </ol>
         <dl class="detail-list">
-          <dt>State</dt>
+          <dt>{{ 'common.state' | t }}</dt>
           <dd><app-status-pill [status]="r.state" /></dd>
-          <dt>Current stage</dt>
-          <dd>{{ r.currentStage ?? 'Closed' }}</dd>
-          <dt>Cost</dt>
-          <dd>{{ r.costEur | currency: 'EUR' }} ({{ r.paid ? 'paid' : 'free' }})</dd>
-          <dt>Duration</dt>
+          <dt>{{ 'requests.currentStage' | t }}</dt>
+          <dd>{{ r.currentStage ? (('roles.' + r.currentStage) | t) : ('requests.closed' | t) }}</dd>
+          <dt>{{ 'common.cost' | t }}</dt>
+          <dd>{{ r.costEur | currency: 'EUR' : 'symbol' : undefined : i18n.locale() }} ({{ (r.paid ? 'requests.paid' : 'requests.free') | t }})</dd>
+          <dt>{{ 'requests.duration' | t }}</dt>
           <dd>{{ r.durationHours != null ? r.durationHours + ' h' : '-' }}</dd>
-          <dt>Cost centre</dt>
+          <dt>{{ 'requests.costCentre' | t }}</dt>
           <dd>{{ r.costCentre ?? '-' }}</dd>
-          <dt>Requested</dt>
-          <dd>{{ r.requestDate | date: 'mediumDate' }}</dd>
-          <dt>Justification</dt>
+          <dt>{{ 'requests.requested' | t }}</dt>
+          <dd>{{ r.requestDate | date: 'mediumDate' : undefined : i18n.locale() }}</dd>
+          <dt>{{ 'common.justification' | t }}</dt>
           <dd class="justification">{{ r.justification }}</dd>
         </dl>
-        <h3 class="section-title">Decision history</h3>
+        <h3 class="section-title">{{ 'requests.decisionHistory' | t }}</h3>
         @if (r.decisions?.length) {
           <ul class="decision-list">
             @for (d of r.decisions; track d.id) {
               <li class="decision">
                 <app-status-pill [status]="d.decision" />
                 <div>
-                  <span class="cell-primary">{{ d.sequenceNo }}. {{ d.role }}</span>
+                  <span class="cell-primary">{{ d.sequenceNo }}. {{ ('roles.' + d.role) | t }}</span>
                   <span class="cell-secondary">
-                    {{ d.decisionDate | date: 'mediumDate' }} ·
+                    {{ d.decisionDate | date: 'mediumDate' : undefined : i18n.locale() }} ·
                     {{
                       d.seeded
-                        ? 'Seeded (role-level, no individual approver)'
+                        ? ('requests.seeded' | t)
                         : (d.approverName ?? d.approverEmail)
                     }}
                   </span>
@@ -215,11 +214,11 @@
             }
           </ul>
         } @else {
-          <p class="text-muted text-sm">No decision yet.</p>
+          <p class="text-muted text-sm">{{ 'requests.noDecision' | t }}</p>
         }
         @if (r.canDecide) {
           <div class="field">
-            <label class="field__label" for="decision-comment">Comment (optional)</label>
+            <label class="field__label" for="decision-comment">{{ 'requests.commentOptional' | t }}</label>
             <textarea
               id="decision-comment"
               class="textarea"
@@ -245,7 +244,7 @@
           [disabled]="deciding() !== null"
           (click)="decide('REJECTED')"
         >
-          Reject
+          {{ 'common.reject' | t }}
         </button>
         <button
           modal-footer
@@ -256,32 +255,32 @@
           [disabled]="deciding() !== null"
           (click)="decide('APPROVED')"
         >
-          Approve
+          {{ 'common.approve' | t }}
         </button>
       </ng-container>
     }
     <button modal-footer appButton variant="secondary" type="button" (click)="close()">
-      Close
+      {{ 'common.close' | t }}
     </button>
   </app-modal>
 
   <!-- New request -->
   <app-modal
     [open]="newOpen()"
-    title="New training request"
-    description="Pick a catalogue course or enter a title. Paid requests also need Finance approval."
+    [title]="'requests.new.title' | t"
+    [description]="'requests.new.description' | t"
     (closed)="newOpen.set(false)"
   >
     <form class="stack" (submit)="$event.preventDefault(); submit()">
       <div class="field">
-        <label class="field__label" for="nr-course">Catalogue course</label>
+        <label class="field__label" for="nr-course">{{ 'requests.new.catalogueCourse' | t }}</label>
         <select
           id="nr-course"
           class="select"
           [value]="form().courseId"
           (change)="patchForm('courseId', $event)"
         >
-          <option value="">— None (enter a title) —</option>
+          <option value="">{{ 'requests.new.none' | t }}</option>
           @for (c of courseOptions(); track c.id) {
             <option [value]="c.id">{{ c.courseCode }} · {{ c.title }}</option>
           }
@@ -289,7 +288,7 @@
       </div>
       @if (!form().courseId) {
         <div class="field">
-          <label class="field__label" for="nr-title">Title</label>
+          <label class="field__label" for="nr-title">{{ 'common.title' | t }}</label>
           <input
             id="nr-title"
             class="input"
@@ -301,7 +300,7 @@
       }
       <div class="form-row">
         <div class="field">
-          <label class="field__label" for="nr-cost">Cost (EUR)</label>
+          <label class="field__label" for="nr-cost">{{ 'common.costEur' | t }}</label>
           <input
             id="nr-cost"
             class="input"
@@ -313,7 +312,7 @@
           />
         </div>
         <div class="field">
-          <label class="field__label" for="nr-duration">Duration (hours)</label>
+          <label class="field__label" for="nr-duration">{{ 'requests.new.durationHours' | t }}</label>
           <input
             id="nr-duration"
             class="input"
@@ -326,7 +325,7 @@
         </div>
       </div>
       <div class="field">
-        <label class="field__label" for="nr-cc">Cost centre (optional)</label>
+        <label class="field__label" for="nr-cc">{{ 'requests.new.costCentreOptional' | t }}</label>
         <input
           id="nr-cc"
           class="input"
@@ -336,7 +335,7 @@
         />
       </div>
       <div class="field">
-        <label class="field__label" for="nr-just">Justification</label>
+        <label class="field__label" for="nr-just">{{ 'common.justification' | t }}</label>
         <textarea
           id="nr-just"
           class="textarea"
@@ -348,7 +347,7 @@
       </div>
     </form>
     <button modal-footer appButton variant="secondary" type="button" (click)="newOpen.set(false)">
-      Cancel
+      {{ 'common.cancel' | t }}
     </button>
     <button
       modal-footer
@@ -359,7 +358,7 @@
       [disabled]="!formValid()"
       (click)="submit()"
     >
-      Submit request
+      {{ 'requests.new.submit' | t }}
     </button>
   </app-modal>
 
@@ -367,19 +366,19 @@
   <app-modal
     size="sm"
     [open]="candidateRole() !== null"
-    [title]="'Configure ' + (candidateRole() ?? '') + ' approver'"
-    description="Only users holding this role can be configured."
+    [title]="'requests.approver.title' | t: { role: candidateRole() ? (('roles.' + candidateRole()) | t) : '' }"
+    [description]="'requests.approver.description' | t"
     (closed)="candidateRole.set(null)"
   >
     <div class="field">
-      <label class="field__label" for="approver-user">Approver</label>
+      <label class="field__label" for="approver-user">{{ 'requests.approver.label' | t }}</label>
       <select
         id="approver-user"
         class="select"
         [value]="approverEmail()"
         (change)="approverEmail.set(inputValue($event))"
       >
-        <option value="">Select a user</option>
+        <option value="">{{ 'requests.approver.selectUser' | t }}</option>
         @for (c of candidateRows(); track c.userId) {
           <option [value]="c.email">{{ c.fullName ?? c.email }} ({{ c.email }})</option>
         }
@@ -390,9 +389,8 @@
       appButton
       variant="secondary"
       type="button"
-      (click)="candidateRole.set(null)"
-    >
-      Cancel
+      (click)="candidateRole.set(null)" >
+      {{ 'common.cancel' | t }}
     </button>
     <button
       modal-footer
@@ -403,7 +401,7 @@
       [disabled]="!approverEmail()"
       (click)="saveApprover()"
     >
-      Save
+      {{ 'common.save' | t }}
     </button>
   </app-modal>
 </div>

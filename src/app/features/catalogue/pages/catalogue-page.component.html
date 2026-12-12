@@ -1,30 +1,29 @@
 <div class="page">
   <header class="page-header">
     <div>
-      <h2 class="page-header__title">Catalogue</h2>
+      <h2 class="page-header__title">{{ 'catalogue.title' | t }}</h2>
       <p class="page-header__subtitle">
-        Shared course catalogue across IFCAM, LinkedIn Learning and Pluralsight, plus mandatory
-        learning paths.
+        {{ 'catalogue.subtitle' | t }}
       </p>
     </div>
     @if (isTraining()) {
       <div class="page-header__actions cluster">
         <button appButton variant="secondary" type="button" (click)="openBulk(null)">
-          Bulk assign mandatory
+          {{ 'catalogue.bulkAssign' | t }}
         </button>
-        <button appButton type="button" (click)="openCreate()">+ New course</button>
+        <button appButton type="button" (click)="openCreate()">{{ 'catalogue.newCourse' | t }}</button>
       </div>
     }
   </header>
 
   <app-data-table
     mode="server"
-    caption="Courses"
-    searchPlaceholder="Search code, title or category"
-    emptyTitle="No courses found"
-    emptyMessage="Import the catalogue file (Training role) to populate the catalogue."
+    [caption]="'catalogue.courses' | t"
+    [searchPlaceholder]="'catalogue.searchCourses' | t"
+    [emptyTitle]="'catalogue.noCourses' | t"
+    [emptyMessage]="'catalogue.noCoursesMessage' | t"
     [rows]="courseRows()"
-    [columns]="courseColumns"
+    [columns]="courseColumns()"
     [loading]="courses.isLoading()"
     [totalItems]="courseTotal()"
     [pageIndex]="query().page ?? 0"
@@ -33,18 +32,18 @@
     (queryChange)="onQueryChange($event)"
   >
     <div table-actions class="filters">
-      <label class="sr-only" for="course-provider">Provider</label>
+      <label class="sr-only" for="course-provider">{{ 'common.provider' | t }}</label>
       <select id="course-provider" class="select select--sm" (change)="onProviderChange($event)">
-        <option value="">All providers</option>
+        <option value="">{{ 'common.filters.allProviders' | t }}</option>
         @for (provider of providers; track provider) {
           <option [value]="provider">{{ providerLabels[provider] }}</option>
         }
       </select>
-      <label class="sr-only" for="course-paid">Pricing</label>
+      <label class="sr-only" for="course-paid">{{ 'catalogue.pricing' | t }}</label>
       <select id="course-paid" class="select select--sm" (change)="onPaidChange($event)">
-        <option value="">Paid and free</option>
-        <option value="true">Paid only</option>
-        <option value="false">Free only</option>
+        <option value="">{{ 'common.filters.paidAndFree' | t }}</option>
+        <option value="true">{{ 'common.filters.paidOnly' | t }}</option>
+        <option value="false">{{ 'common.filters.freeOnly' | t }}</option>
       </select>
     </div>
     <ng-template appCell="courseCode" [appCellOf]="courseRows()" let-course>
@@ -52,7 +51,7 @@
     </ng-template>
     <ng-template appCell="title" [appCellOf]="courseRows()" let-course>
       <span class="cell-primary">{{ course.title }}</span>
-      <span class="cell-secondary">{{ course.category ?? 'Uncategorised' }}</span>
+      <span class="cell-secondary">{{ course.category ?? ('common.uncategorised' | t) }}</span>
     </ng-template>
     <ng-template appCell="provider" [appCellOf]="courseRows()" let-course>
       <app-badge [tone]="providerTones[course.provider]">{{
@@ -61,14 +60,14 @@
     </ng-template>
     <ng-template appCell="durationHours" [appCellOf]="courseRows()" let-course>
       <span class="tabular">{{
-        course.durationHours === null ? '-' : (course.durationHours | number: '1.0-1') + ' h'
+        course.durationHours === null ? '-' : (course.durationHours | number: '1.0-1' : i18n.locale()) + ' h'
       }}</span>
     </ng-template>
     <ng-template appCell="costEur" [appCellOf]="courseRows()" let-course>
       @if (course.paid && course.costEur !== null) {
-        <span class="tabular">{{ course.costEur | currency: 'EUR' }}</span>
+        <span class="tabular">{{ course.costEur | currency: 'EUR' : 'symbol' : undefined : i18n.locale() }}</span>
       } @else {
-        <app-badge tone="success">Free</app-badge>
+        <app-badge tone="success">{{ 'catalogue.free' | t }}</app-badge>
       }
     </ng-template>
     <ng-template appCell="active" [appCellOf]="courseRows()" let-course>
@@ -87,7 +86,7 @@
             type="button"
             (click)="assigning.set(course)"
           >
-            Assign / Recommend
+            {{ 'catalogue.assignRecommend' | t }}
           </button>
         }
         @if (isEmployee() && course.active && !course.paid) {
@@ -99,7 +98,7 @@
             [loading]="acting() === course.id"
             (click)="enrol(course)"
           >
-            Self-enrol (free)
+            {{ 'catalogue.selfEnrol' | t }}
           </button>
         }
       </div>
@@ -107,18 +106,18 @@
   </app-data-table>
 
   <app-card
-    title="Learning paths"
-    subtitle="Client-side table: search, sort and pagination happen in the browser"
+    [title]="'common.learningPaths' | t"
+    [subtitle]="'catalogue.pathsSubtitle' | t"
     [padded]="false"
   >
     <app-data-table
-      caption="Learning paths"
-      searchPlaceholder="Search learning paths"
-      emptyTitle="No learning paths"
-      emptyMessage="Import the learning-paths file to see mandatory module tracks."
+      [caption]="'common.learningPaths' | t"
+      [searchPlaceholder]="'catalogue.searchPaths' | t"
+      [emptyTitle]="'catalogue.noPaths' | t"
+      [emptyMessage]="'catalogue.noPathsMessage' | t"
       [bordered]="false"
       [rows]="pathRows()"
-      [columns]="pathColumns"
+      [columns]="pathColumns()"
       [loading]="paths.isLoading()"
       [initialSort]="{ key: 'pathCode', direction: 'asc' }"
     >

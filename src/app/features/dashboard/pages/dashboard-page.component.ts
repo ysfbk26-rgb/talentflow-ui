@@ -6,7 +6,8 @@ import {
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { map, of } from 'rxjs';
-import { ROLE_LABELS } from '../../../core/auth/auth.models';
+import { I18nService } from '../../../core/i18n/i18n.service';
+import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { AuthService } from '../../../core/auth/auth.service';
 import { APP_FEATURES } from '../../../core/layout/navigation';
 import {
@@ -45,6 +46,7 @@ import { formatHours, formatRate } from '../../compliance/utils/kpi-format';
     AppKpiCardComponent,
     AppStatusPillComponent,
     RemindDialogComponent,
+    TranslatePipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './dashboard-page.component.html',
@@ -52,6 +54,7 @@ import { formatHours, formatRate } from '../../compliance/utils/kpi-format';
 })
 export class DashboardPageComponent {
   protected readonly auth = inject(AuthService);
+  private readonly i18n = inject(I18nService);
   private readonly employeesApi = inject(EmployeesApiService);
   private readonly catalogueApi = inject(CatalogueApiService);
   private readonly importsApi = inject(ImportsApiService);
@@ -90,36 +93,36 @@ export class DashboardPageComponent {
   );
   protected readonly formatRate = formatRate;
   protected readonly formatHours = formatHours;
-  protected readonly buColumns: readonly TableColumn<BusinessUnitKpiDto>[] = [
-    { key: 'businessUnitName', header: 'Business unit' },
-    { key: 'headcount', header: 'Headcount', align: 'end' },
+  protected readonly buColumns = computed<readonly TableColumn<BusinessUnitKpiDto>[]>(() => [
+    { key: 'businessUnitName', header: this.i18n.t('common.businessUnit') },
+    { key: 'headcount', header: this.i18n.t('dashboard.bu.col.headcount'), align: 'end' },
     {
       key: 'rate',
-      header: 'Employee rate',
+      header: this.i18n.t('dashboard.bu.col.employeeRate'),
       align: 'end',
       value: (r) => r.employeeComplianceRate.value,
     },
-    { key: 'nonCompliantEmployees', header: 'Non-compliant', align: 'end' },
-    { key: 'atRiskEmployees', header: 'At risk', align: 'end', hideBelow: 'md' },
+    { key: 'nonCompliantEmployees', header: this.i18n.t('dashboard.bu.col.nonCompliant'), align: 'end' },
+    { key: 'atRiskEmployees', header: this.i18n.t('dashboard.bu.col.atRisk'), align: 'end', hideBelow: 'md' },
     {
       key: 'obligationRate',
-      header: 'Obligation rate',
+      header: this.i18n.t('dashboard.bu.col.obligationRate'),
       align: 'end',
       hideBelow: 'md',
       value: (r) => r.obligationComplianceRate.value,
     },
-    { key: 'observedHours', header: 'Observed hours', align: 'end', hideBelow: 'lg' },
-  ];
-  protected readonly obligationColumns: readonly TableColumn<ObligationDto>[] = [
-    { key: 'employee', header: 'Employee', value: (o) => o.employee.fullName },
+    { key: 'observedHours', header: this.i18n.t('dashboard.bu.col.observedHours'), align: 'end', hideBelow: 'lg' },
+  ]);
+  protected readonly obligationColumns = computed<readonly TableColumn<ObligationDto>[]>(() => [
+    { key: 'employee', header: this.i18n.t('common.employee'), value: (o) => o.employee.fullName },
     {
       key: 'subject',
-      header: 'Obligation',
+      header: this.i18n.t('common.obligation'),
       value: (o) => o.course?.title ?? o.certification?.name,
     },
-    { key: 'targetDate', header: 'Target date', hideBelow: 'sm' },
-    { key: 'complianceStatus', header: 'Compliance' },
-  ];
+    { key: 'targetDate', header: this.i18n.t('common.targetDate'), hideBelow: 'sm' },
+    { key: 'complianceStatus', header: this.i18n.t('common.compliance') },
+  ]);
 
   protected readonly canSeeDirectory = computed(() =>
     this.auth.hasRole(...APP_FEATURES.employees.roles),
@@ -159,13 +162,21 @@ export class DashboardPageComponent {
 
   protected readonly roleLabel = computed(() => {
     const role = this.auth.activeRole();
-    return role ? ROLE_LABELS[role] : '';
+    return role ? this.i18n.t('roles.' + role) : '';
   });
   protected readonly greeting = computed(() => {
     const hour = new Date().getHours();
-    const part = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+    const part = this.i18n.t(
+      hour < 12
+        ? 'dashboard.greeting.morning'
+        : hour < 18
+          ? 'dashboard.greeting.afternoon'
+          : 'dashboard.greeting.evening',
+    );
     const first = this.auth.displayName().split(' ')[0];
-    return first && !first.includes('@') ? part + ', ' + first : part;
+    return first && !first.includes('@')
+      ? this.i18n.t('dashboard.greetingNamed', { greeting: part, name: first })
+      : part;
   });
 
   protected readonly providerLabels = PROVIDER_LABELS;
@@ -180,9 +191,9 @@ export class DashboardPageComponent {
     'APPROVED',
     'REJECTED',
   ];
-  protected readonly courseColumns: readonly TableColumn<CourseDto>[] = [
-    { key: 'title', header: 'Course' },
-    { key: 'provider', header: 'Provider' },
-    { key: 'active', header: 'Status', hideBelow: 'sm' },
-  ];
+  protected readonly courseColumns = computed<readonly TableColumn<CourseDto>[]>(() => [
+    { key: 'title', header: this.i18n.t('common.course') },
+    { key: 'provider', header: this.i18n.t('common.provider') },
+    { key: 'active', header: this.i18n.t('common.status'), hideBelow: 'sm' },
+  ]);
 }

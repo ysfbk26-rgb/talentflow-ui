@@ -1,14 +1,14 @@
 <div class="shell" [class.shell--collapsed]="collapsed()" [class.shell--open]="mobileOpen()">
-  <a class="skip-link" href="#main-content">Skip to content</a>
+  <a class="skip-link" href="#main-content">{{ 'shell.skipToContent' | t }}</a>
 
-  <aside class="sidebar" aria-label="Primary">
+  <aside class="sidebar" [attr.aria-label]="'shell.primaryNav' | t">
     <div class="brand">
       <span class="brand-mark" aria-hidden="true">TF</span>
       <span class="brand-text"><strong>TalentFlow</strong><small>KLX Learning Hub</small></span>
     </div>
     <nav class="nav">
       @for (section of navSections(); track section.id) {
-        <p class="section">{{ section.label }}</p>
+        <p class="section">{{ ('nav.sections.' + section.id) | t }}</p>
         <ul>
           @for (item of section.items; track item.key) {
             <li>
@@ -17,12 +17,12 @@
                 [routerLink]="'/' + item.path"
                 routerLinkActive="nav-link--active"
                 ariaCurrentWhenActive="page"
-                [attr.title]="collapsed() ? item.label : null"
+                [attr.title]="collapsed() ? ((('nav.' + item.key)) | t) : null"
               >
                 <app-icon [name]="item.icon" [size]="18" />
-                <span class="label">{{ item.label }}</span>
+                <span class="label">{{ ('nav.' + item.key) | t }}</span>
                 @if (item.status === 'planned') {
-                  <span class="tag">Soon</span>
+                  <span class="tag">{{ 'nav.soon' | t }}</span>
                 }
               </a>
             </li>
@@ -41,7 +41,7 @@
         size="sm"
         iconOnly
         type="button"
-        aria-label="Toggle navigation"
+        [attr.aria-label]="'shell.toggleNavigation' | t"
         (click)="toggleSidebar()"
       >
         <app-icon name="panel-left" />
@@ -59,6 +59,7 @@
           <app-icon name="sparkles" [size]="16" />
           <span class="time-travel__label">Travel to the future</span>
         </button>
+        <app-language-switcher />
         <app-notification-bell />
         <button
           appButton
@@ -66,7 +67,7 @@
           size="sm"
           iconOnly
           type="button"
-          [attr.aria-label]="theme.isDark() ? 'Switch to light mode' : 'Switch to dark mode'"
+          [attr.aria-label]="(theme.isDark() ? 'shell.switchToLight' : 'shell.switchToDark') | t"
           (click)="theme.toggle()"
         >
           <app-icon [name]="theme.isDark() ? 'sun' : 'moon'" />
@@ -82,7 +83,7 @@
           </span>
         </div>
         <button appButton variant="ghost" size="sm" type="button" (click)="logout()">
-          <app-icon name="log-out" [size]="16" /><span class="hide-below-sm">Sign out</span>
+          <app-icon name="log-out" [size]="16" /><span class="hide-below-sm">{{ 'shell.signOut' | t }}</span>
         </button>
       </div>
     </header>
