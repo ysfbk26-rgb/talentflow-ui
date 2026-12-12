@@ -1,0 +1,125 @@
+<div class="page">
+  <header class="page-header">
+    <div>
+      <h2 class="page-header__title">Audit trail</h2>
+      <p class="page-header__subtitle">
+        Append-only record of imports, movements, IFCAM sync runs, approvals, certifications,
+        notifications and parameter changes, with before/after payloads and source file/row.
+      </p>
+    </div>
+  </header>
+
+  <app-data-table
+    mode="server"
+    caption="Audit events"
+    searchPlaceholder="Search message, entity, file or actor"
+    emptyTitle="No audit events"
+    emptyMessage="No event matches these filters."
+    [rows]="rows()"
+    [columns]="columns"
+    [loading]="events.isLoading()"
+    [totalItems]="total()"
+    [pageIndex]="query().page ?? 0"
+    [pageSize]="query().size ?? 20"
+    [pageSizeOptions]="[20, 50, 100]"
+    [rowClickable]="true"
+    (rowClick)="selectedId.set($event.id)"
+    (queryChange)="onQueryChange($event)"
+  >
+    <div table-actions class="filters">
+      <label class="sr-only" for="audit-event">Event type</label>
+      <select id="audit-event" class="select select--sm" (change)="filter('eventType', $event)">
+        <option value="">All events</option>
+        @for (t of facets.value()?.eventTypes ?? []; track t) {
+          <option [value]="t">{{ t }}</option>
+        }
+      </select>
+      <label class="sr-only" for="audit-entity">Entity type</label>
+      <select id="audit-entity" class="select select--sm" (change)="filter('entityType', $event)">
+        <option value="">All entities</option>
+        @for (t of facets.value()?.entityTypes ?? []; track t) {
+          <option [value]="t">{{ t }}</option>
+        }
+      </select>
+      <label class="sr-only" for="audit-role">Actor role</label>
+      <select id="audit-role" class="select select--sm" (change)="filter('actorRole', $event)">
+        <option value="">All roles</option>
+        @for (t of facets.value()?.actorRoles ?? []; track t) {
+          <option [value]="t">{{ t }}</option>
+        }
+      </select>
+      <label class="sr-only" for="audit-from">From</label>
+      <input
+        id="audit-from"
+        type="date"
+        class="input input--sm"
+        (change)="filter('from', $event)"
+      />
+      <label class="sr-only" for="audit-to">To</label>
+      <input id="audit-to" type="date" class="input input--sm" (change)="filter('to', $event)" />
+    </div>
+    <ng-template appCell="occurredAt" [appCellOf]="rows()" let-e>
+      <span class="nowrap tabular">{{ e.occurredAt | date: 'medium' }}</span>
+    </ng-template>
+    <ng-template appCell="eventType" [appCellOf]="rows()" let-e>
+      <app-badge tone="primary">{{ e.eventType }}</app-badge>
+    </ng-template>
+    <ng-template appCell="entity" [appCellOf]="rows()" let-e>
+      <span class="cell-primary">{{ e.entityType }}</span>
+      <span class="cell-secondary mono truncate">{{ e.entityId ?? '—' }}</span>
+    </ng-template>
+    <ng-template appCell="actor" [appCellOf]="rows()" let-e>
+      <span class="cell-primary">{{ e.actorEmail ?? 'system' }}</span>
+      <span class="cell-secondary">{{ e.actorRole ?? '' }}</span>
+    </ng-template>
+    <ng-template appCell="message" [appCellOf]="rows()" let-e>
+      <span class="cell-secondary truncate">{{ e.message ?? '' }}</span>
+    </ng-template>
+  </app-data-table>
+
+  <app-modal
+    size="lg"
+    [open]="selectedId() !== null"
+    [title]="detail.value()?.event?.eventType ?? 'Audit event'"
+    [description]="detail.value()?.event?.message ?? ''"
+    (closed)="selectedId.set(null)"
+  >
+    @if (detail.value(); as d) {
+      <div class="stack">
+        <dl class="detail-list">
+          <dt>When</dt>
+          <dd>{{ d.event.occurredAt | date: 'medium' }}</dd>
+          <dt>Actor</dt>
+          <dd>
+            {{ d.event.actorEmail ?? 'system' }}
+            {{ d.event.actorRole ? '· ' + d.event.actorRole : '' }}
+          </dd>
+          <dt>Entity</dt>
+          <dd class="mono">{{ d.event.entityType }} {{ d.event.entityId ?? '' }}</dd>
+          @if (d.event.sourceFile) {
+            <dt>Source</dt>
+            <dd class="mono">
+              {{ d.event.sourceFile }}{{ d.event.sourceRow ? ' · row ' + d.event.sourceRow : '' }}
+            </dd>
+          }
+          @if (d.event.correlationId) {
+            <dt>Correlation</dt>
+            <dd class="mono">{{ d.event.correlationId }}</dd>
+          }
+        </dl>
+        <div class="json-grid">
+          <div>
+            <h3 class="section-title">Before</h3>
+            <pre class="json">{{ pretty(d.beforeJson) }}</pre>
+          </div>
+          <div>
+            <h3 class="section-title">After</h3>
+            <pre class="json">{{ pretty(d.afterJson) }}</pre>
+          </div>
+        </div>
+      </div>
+    } @else {
+      <div class="skeleton json-skeleton"></div>
+    }
+  </app-modal>
+</div>

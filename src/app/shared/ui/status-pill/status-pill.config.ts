@@ -35,6 +35,10 @@ export const STATUS_PRESETS: Readonly<Record<string, StatusPreset>> = {
   CANCELLED: { tone: 'neutral', label: 'Cancelled' },
   // Imports
   PENDING: { tone: 'info', label: 'Pending' },
+  APPLIED: { tone: 'compliant', label: 'Applied' },
+  ADDED: { tone: 'compliant', label: 'Added' },
+  REMOVED: { tone: 'non-compliant', label: 'Removed' },
+  MODIFIED: { tone: 'at-risk', label: 'Modified' },
   COMPLETED: { tone: 'compliant', label: 'Completed' },
   COMPLETED_WITH_DIAGNOSTICS: { tone: 'at-risk', label: 'With diagnostics' },
   FAILED: { tone: 'non-compliant', label: 'Failed' },

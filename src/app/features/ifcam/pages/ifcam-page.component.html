@@ -1,0 +1,289 @@
+<div class="page">
+  <header class="page-header">
+    <div>
+      <h2 class="page-header__title">IFCAM sync</h2>
+      <p class="page-header__subtitle">
+        Full 28-column directory synchronization against the previous directory, with immutable
+        ExternalIds, a field-level Change Report and the M000–M008 employee movements.
+      </p>
+    </div>
+    <div class="page-header__actions">
+      @if (tab() === 'sync') {
+        <button appButton variant="primary" type="button" [loading]="running()" (click)="runSync()">
+          <app-icon name="sync" [size]="16" /> Run IFCAM Sync
+        </button>
+      } @else {
+        <button
+          appButton
+          variant="primary"
+          type="button"
+          [loading]="applying()"
+          (click)="applyMovements()"
+        >
+          <app-icon name="clock" [size]="16" /> Apply Due Movements
+        </button>
+      }
+    </div>
+  </header>
+
+  <div class="segmented" role="tablist" aria-label="IFCAM views">
+    <button
+      type="button"
+      role="tab"
+      class="segmented__option"
+      [attr.aria-selected]="tab() === 'sync'"
+      [class.is-active]="tab() === 'sync'"
+      (click)="setTab('sync')"
+    >
+      Sync runs &amp; Change Report
+    </button>
+    <button
+      type="button"
+      role="tab"
+      class="segmented__option"
+      [attr.aria-selected]="tab() === 'movements'"
+      [class.is-active]="tab() === 'movements'"
+      (click)="setTab('movements')"
+    >
+      Employee movements
+      @if (pendingDue() > 0) {
+        <app-badge tone="warning">{{ pendingDue() }} due</app-badge>
+      }
+    </button>
+  </div>
+
+  @if (tab() === 'sync') {
+    <div class="grid grid--kpis">
+      <app-kpi-card
+        label="Total rows"
+        icon="layers"
+        [value]="run()?.totalRows"
+        [loading]="detail.isLoading()"
+        hint="Exported 28-column rows"
+      />
+      <app-kpi-card
+        label="Added"
+        tone="success"
+        [value]="run()?.addedCount"
+        [loading]="detail.isLoading()"
+        hint="New joiners and new records"
+      />
+      <app-kpi-card
+        label="Removed"
+        tone="danger"
+        [value]="run()?.removedCount"
+        [loading]="detail.isLoading()"
+        hint="Departures"
+      />
+      <app-kpi-card
+        label="Modified"
+        tone="warning"
+        [value]="run()?.modifiedCount"
+        [loading]="detail.isLoading()"
+        [hint]="(run()?.modifiedRecords ?? 0) + ' records changed'"
+      />
+    </div>
+
+    <app-card>
+      <div class="toolbar">
+        <div class="field run-select">
+          <label class="field__label" for="ifcam-run">Sync run</label>
+          <select
+            id="ifcam-run"
+            class="select"
+            [value]="activeRunId() ?? ''"
+            (change)="selectRun($event)"
+          >
+            @if (runList().length === 0) {
+              <option value="">No sync run yet</option>
+            }
+            @for (r of runList(); track r.id) {
+              <option [value]="r.id">
+                {{ r.startedAt | date: 'medium' }} · ref {{ r.referenceDate }} ·
+                {{ r.totalRows }} rows
+              </option>
+            }
+          </select>
+        </div>
+        <div class="cluster">
+          <button
+            appButton
+            variant="secondary"
+            type="button"
+            [disabled]="!run()"
+            [loading]="downloading() === 'directory'"
+            (click)="download('directory')"
+          >
+            <app-icon name="upload" [size]="16" /> Download 28-col Directory CSV
+          </button>
+          <button
+            appButton
+            variant="secondary"
+            type="button"
+            [disabled]="!run()"
+            [loading]="downloading() === 'change-report'"
+            (click)="download('change-report')"
+          >
+            <app-icon name="clipboard" [size]="16" /> Download Change Report CSV
+          </button>
+        </div>
+      </div>
+      @if (run(); as r) {
+        <p class="text-sm text-secondary run-meta">
+          Baseline <span class="mono">{{ r.baselineLabel }}</span> · {{ r.message }}
+          @if (r.actorEmail) {
+            · by {{ r.actorEmail }}
+          }
+        </p>
+        @if (exceptionCodes().length) {
+          <div class="cluster exceptions">
+            <span class="text-sm text-secondary">Exceptions:</span>
+            @for (e of exceptionCodes(); track e[0]) {
+              <app-badge [tone]="e[0].startsWith('MANAGER_PRM') ? 'info' : 'warning'"
+                >{{ e[0] }} · {{ e[1] }}</app-badge
+              >
+            }
+          </div>
+        }
+      }
+    </app-card>
+
+    <app-data-table
+      mode="server"
+      caption="Change Report"
+      searchPlaceholder="Search ExternalId or value"
+      emptyTitle="No changes"
+      emptyMessage="Run an IFCAM sync, or adjust the filters."
+      [rows]="changeRows()"
+      [columns]="changeColumns"
+      [loading]="changes.isLoading()"
+      [totalItems]="changeTotal()"
+      [pageIndex]="query().page ?? 0"
+      [pageSize]="query().size ?? 20"
+      [pageSizeOptions]="[20, 50, 100]"
+      [rowClickable]="true"
+      (rowClick)="selectedChange.set($event)"
+      (queryChange)="onChangeQuery($event)"
+    >
+      <div table-actions class="filters">
+        <label class="sr-only" for="ifcam-action">Action</label>
+        <select id="ifcam-action" class="select select--sm" (change)="onActionFilter($event)">
+          <option value="">All actions</option>
+          @for (a of actions; track a) {
+            <option [value]="a">{{ a }}</option>
+          }
+        </select>
+      </div>
+      <ng-template appCell="externalId" [appCellOf]="changeRows()" let-c>
+        <span class="mono">{{ c.externalId }}</span>
+      </ng-template>
+      <ng-template appCell="action" [appCellOf]="changeRows()" let-c>
+        <app-badge [tone]="tone(c.action)">{{ c.action }}</app-badge>
+      </ng-template>
+      <ng-template appCell="field" [appCellOf]="changeRows()" let-c>
+        <span class="mono">{{ c.field }}</span>
+      </ng-template>
+      <ng-template appCell="before" [appCellOf]="changeRows()" let-c>
+        <span class="cell-secondary truncate">{{ short(c.before) }}</span>
+      </ng-template>
+      <ng-template appCell="after" [appCellOf]="changeRows()" let-c>
+        <span class="cell-primary truncate">{{ short(c.after) }}</span>
+      </ng-template>
+    </app-data-table>
+  } @else {
+    <app-data-table
+      caption="Employee movements"
+      searchPlaceholder="Search movement, scenario or employee"
+      emptyTitle="No movements"
+      emptyMessage="Import Employee_Movements.csv (MOVEMENTS) on the Data imports page."
+      [rows]="movementRows()"
+      [columns]="movementColumns"
+      [loading]="movements.isLoading()"
+      [paginated]="false"
+      [rowClickable]="true"
+      (rowClick)="selectedMovement.set($event)"
+    >
+      <ng-template appCell="movementId" [appCellOf]="movementRows()" let-m>
+        <span class="mono">{{ m.movementId }}</span>
+      </ng-template>
+      <ng-template appCell="scenario" [appCellOf]="movementRows()" let-m>
+        <span class="cell-primary">{{ m.scenario }}</span>
+        @if (m.message) {
+          <span class="cell-secondary truncate">{{ m.message }}</span>
+        }
+      </ng-template>
+      <ng-template appCell="externalId" [appCellOf]="movementRows()" let-m>
+        <span class="mono">{{ m.currentExternalId ?? m.externalIdBefore ?? '—' }}</span>
+      </ng-template>
+      <ng-template appCell="status" [appCellOf]="movementRows()" let-m>
+        @if (m.status === 'APPLIED') {
+          <app-badge tone="success">Applied</app-badge>
+        } @else if (m.due) {
+          <app-badge tone="warning">Pending</app-badge>
+        } @else {
+          <app-badge tone="neutral">Scheduled</app-badge>
+        }
+      </ng-template>
+    </app-data-table>
+  }
+
+  <app-modal
+    size="lg"
+    [open]="selectedChange() !== null"
+    [title]="(selectedChange()?.action ?? '') + ' · ' + (selectedChange()?.externalId ?? '')"
+    [description]="'Field ' + (selectedChange()?.field ?? '')"
+    (closed)="selectedChange.set(null)"
+  >
+    @if (selectedChange(); as c) {
+      <div class="diff">
+        <div class="diff__side">
+          <h3 class="section-title">Before</h3>
+          <pre class="diff__code diff__code--before">{{ pretty(c.before) || '—' }}</pre>
+        </div>
+        <div class="diff__side">
+          <h3 class="section-title">After</h3>
+          <pre class="diff__code diff__code--after">{{ pretty(c.after) || '—' }}</pre>
+        </div>
+      </div>
+    }
+  </app-modal>
+
+  <app-modal
+    size="lg"
+    [open]="selectedMovement() !== null"
+    [title]="(selectedMovement()?.movementId ?? '') + ' · ' + (selectedMovement()?.scenario ?? '')"
+    [description]="
+      selectedMovement()?.employeeName ?? selectedMovement()?.employeeEmailBefore ?? ''
+    "
+    (closed)="selectedMovement.set(null)"
+  >
+    @if (selectedMovement(); as m) {
+      <div class="stack">
+        <dl class="detail-list">
+          <dt>Status</dt>
+          <dd><app-status-pill [status]="m.status" /></dd>
+          <dt>Effective</dt>
+          <dd>{{ m.effectiveDate }}</dd>
+          <dt>ExternalId</dt>
+          <dd class="mono">{{ m.currentExternalId ?? m.externalIdBefore ?? '—' }}</dd>
+          @if (m.processedAt) {
+            <dt>Applied</dt>
+            <dd>{{ m.processedAt | date: 'medium' }}</dd>
+          }
+          <dt>Notes</dt>
+          <dd>{{ m.message ?? '—' }}</dd>
+        </dl>
+        <div class="diff">
+          <div class="diff__side">
+            <h3 class="section-title">Before JSON</h3>
+            <pre class="diff__code diff__code--before">{{ pretty(m.beforeJson) }}</pre>
+          </div>
+          <div class="diff__side">
+            <h3 class="section-title">After JSON</h3>
+            <pre class="diff__code diff__code--after">{{ pretty(m.afterJson) }}</pre>
+          </div>
+        </div>
+      </div>
+    }
+  </app-modal>
+</div>

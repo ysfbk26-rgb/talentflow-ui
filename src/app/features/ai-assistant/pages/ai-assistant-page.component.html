@@ -1,0 +1,109 @@
+<div class="page">
+  <header class="page-header">
+    <div>
+      <h2 class="page-header__title">AI assistant</h2>
+      <p class="page-header__subtitle">
+        Grounded answers from your role's authorized data only — every fact is cited, and
+        out-of-scope or unavailable information is refused.
+      </p>
+    </div>
+  </header>
+
+  <app-card>
+    <div class="chat">
+      <div class="chat__messages" aria-live="polite">
+        @if (messages().length === 0) {
+          <div class="empty-state">
+            <app-icon name="sparkles" [size]="28" />
+            <p class="empty-state__title">Ask about your learning data</p>
+            <p class="empty-state__message">Pick a suggested question below or type your own.</p>
+          </div>
+        }
+        @for (m of messages(); track m.interactionId) {
+          <div class="bubble bubble--question">
+            <span>{{ m.question }}</span>
+            <span class="bubble__meta">{{ m.askedAt | date: 'short' }}</span>
+          </div>
+          <div class="bubble bubble--answer" [class.bubble--refused]="m.refused">
+            @if (m.refused) {
+              <div class="alert alert--danger refusal" role="status">
+                <app-icon name="lock" [size]="16" /> Refused · {{ reasonLabel(m.refusalReason) }}
+              </div>
+            }
+            <p class="answer">{{ m.answer }}</p>
+            @if (m.citations.length) {
+              <div class="cluster citations">
+                @for (c of m.citations; track $index) {
+                  <button
+                    type="button"
+                    class="citation"
+                    (click)="toggleCitation(c)"
+                    [attr.aria-pressed]="selectedCitation() === c"
+                  >
+                    <app-badge tone="info">{{ c.type }} · {{ c.label ?? c.id }}</app-badge>
+                  </button>
+                }
+              </div>
+              @if (selectedCitation(); as sc) {
+                @if (m.citations.includes(sc)) {
+                  <dl class="detail-list citation-detail">
+                    <dt>Type</dt>
+                    <dd>{{ sc.type }}</dd>
+                    <dt>Record</dt>
+                    <dd class="mono">{{ sc.id ?? '—' }}</dd>
+                    <dt>Value</dt>
+                    <dd>{{ sc.value ?? '—' }}</dd>
+                  </dl>
+                }
+              }
+            }
+            <span class="bubble__meta">
+              {{ m.scope }} scope · reference {{ m.referenceDate }}
+              @if (m.missingDataNoted) {
+                · <app-badge tone="warning">missing data noted</app-badge>
+              }
+            </span>
+          </div>
+        }
+      </div>
+
+      <div class="cluster prompts">
+        @for (p of prompts(); track p) {
+          <button
+            appButton
+            size="sm"
+            variant="secondary"
+            type="button"
+            [disabled]="asking()"
+            (click)="ask(p)"
+          >
+            {{ p }}
+          </button>
+        }
+      </div>
+
+      <form class="composer" (submit)="$event.preventDefault(); ask()">
+        <label class="sr-only" for="ai-question">Your question</label>
+        <textarea
+          id="ai-question"
+          class="textarea"
+          rows="2"
+          maxlength="2000"
+          placeholder="Ask a question about compliance, deadlines, requests…"
+          [value]="draft()"
+          (input)="onInput($event)"
+          (keydown)="onKey($event)"
+        ></textarea>
+        <button
+          appButton
+          variant="primary"
+          type="submit"
+          [loading]="asking()"
+          [disabled]="!draft().trim()"
+        >
+          <app-icon name="sparkles" [size]="16" /> Ask
+        </button>
+      </form>
+    </div>
+  </app-card>
+</div>

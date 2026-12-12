@@ -44,7 +44,7 @@ export const APP_FEATURES: Readonly<Record<FeatureKey, AppFeature>> = {
     icon: 'sparkles',
     section: 'overview',
     roles: APP_ROLES,
-    status: 'planned',
+    status: 'available',
   },
   employees: {
     key: 'employees',
@@ -107,7 +107,7 @@ export const APP_FEATURES: Readonly<Record<FeatureKey, AppFeature>> = {
     icon: 'sync',
     section: 'workflows',
     roles: ['TRAINING'],
-    status: 'planned',
+    status: 'available',
   },
   audit: {
     key: 'audit',
@@ -116,7 +116,7 @@ export const APP_FEATURES: Readonly<Record<FeatureKey, AppFeature>> = {
     icon: 'history',
     section: 'governance',
     roles: ['TRAINING', 'FINANCE'],
-    status: 'planned',
+    status: 'available',
   },
 };
 
