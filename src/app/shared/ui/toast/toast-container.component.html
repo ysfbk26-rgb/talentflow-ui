@@ -10,6 +10,18 @@
         <p class="message">{{ toast.message }}</p>
       }
     </div>
+    @if (toast.action) {
+      <button
+        appButton
+        variant="secondary"
+        size="sm"
+        type="button"
+        class="action"
+        (click)="toastService.runAction(toast.id)"
+      >
+        {{ toast.action.label }}
+      </button>
+    }
     <button
       appButton
       variant="ghost"

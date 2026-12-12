@@ -16,6 +16,15 @@ export const PROVIDER_TONES: Readonly<Record<ProviderCode, BadgeTone>> = {
   PLURALSIGHT: 'warning',
 };
 
+/** CourseImpactService.CourseImpactDto: what stays in flight if a course is deactivated. */
+export interface CourseImpactDto {
+  readonly courseId: Uuid;
+  readonly assignedEmployees: number;
+  readonly openObligations: number;
+  readonly pendingRequests: number;
+  readonly learningPaths: number;
+}
+
 /** CatalogueDtos.CourseDto (BigDecimal -> number). */
 export interface CourseDto {
   readonly id: Uuid;

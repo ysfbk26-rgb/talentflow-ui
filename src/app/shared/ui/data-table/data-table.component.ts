@@ -49,6 +49,8 @@ export class AppDataTableComponent<T> {
   readonly rowClickable = input(false, { transform: booleanAttribute });
   readonly bordered = input(true, { transform: booleanAttribute });
   readonly dense = input(false, { transform: booleanAttribute });
+  /** Rows for which this returns true are shown faded (for example inactive records). */
+  readonly rowMuted = input<((row: T) => boolean) | null>(null);
   readonly emptyTitle = input('Nothing to show');
   readonly emptyMessage = input('There are no records yet.');
   /** Accessible table name. */

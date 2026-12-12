@@ -5,6 +5,8 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { AssignDialogComponent } from '../components/assign-dialog.component';
 import { BulkAssignDialogComponent } from '../components/bulk-assign-dialog.component';
 import { CourseFormDialogComponent } from '../components/course-form-dialog.component';
+import { CourseMenuAction, CourseRowMenuComponent } from '../components/course-row-menu.component';
+import { RetireCourseDialogComponent } from '../components/retire-course-dialog.component';
 import {
   AppBadgeComponent,
   AppButtonComponent,
@@ -37,6 +39,8 @@ import { CatalogueApiService } from '../services/catalogue-api.service';
     AssignDialogComponent,
     BulkAssignDialogComponent,
     CourseFormDialogComponent,
+    CourseRowMenuComponent,
+    RetireCourseDialogComponent,
     AppCellDirective,
     AppDataTableComponent,
     AppStatusPillComponent,
@@ -58,6 +62,8 @@ export class CataloguePageComponent {
   protected readonly bulkCourseId = signal<string | null>(null);
   protected readonly assigning = signal<CourseDto | null>(null);
   protected readonly acting = signal<string | null>(null);
+  protected readonly retiring = signal<CourseDto | null>(null);
+  protected readonly isInactive = (course: CourseDto) => !course.active;
   private readonly refresh = signal(0);
 
   protected readonly providers = Object.keys(PROVIDER_LABELS) as ProviderCode[];
@@ -155,18 +161,53 @@ export class CataloguePageComponent {
     this.bulkOpen.set(true);
   }
 
-  protected toggleActive(course: CourseDto): void {
+  protected onMenuAction(action: CourseMenuAction, course: CourseDto): void {
+    switch (action) {
+      case 'edit':
+        this.openEdit(course);
+        break;
+      case 'assign':
+        this.openBulk(course);
+        break;
+      case 'open':
+        if (course.externalUrl) window.open(course.externalUrl, '_blank', 'noopener');
+        break;
+      case 'retire':
+        this.retiring.set(course);
+        break;
+      case 'reactivate':
+        this.setActive(course, true);
+        break;
+    }
+  }
+
+  /** Confirmed in the dialog: close the course to new enrolment, with Undo in the toast. */
+  protected retire(course: CourseDto): void {
+    this.setActive(course, false, () => this.retiring.set(null));
+  }
+
+  private setActive(course: CourseDto, active: boolean, done?: () => void): void {
     this.acting.set(course.id);
-    this.api.setActive(course.id, !course.active).subscribe({
+    this.api.setActive(course.id, active).subscribe({
       next: (updated) => {
         this.acting.set(null);
-        this.toasts.success(
-          updated.active ? 'Course activated' : 'Course deactivated',
-          updated.active
-            ? updated.courseCode + ' is open for enrolment again.'
-            : updated.courseCode + ' is closed to new enrolment; existing obligations are kept.',
-        );
+        done?.();
         this.refresh.update((n) => n + 1);
+        if (updated.active) {
+          this.toasts.success(
+            'Course reactivated',
+            updated.courseCode + ' is open for enrolment again.',
+          );
+          return;
+        }
+        this.toasts.show({
+          tone: 'success',
+          title: 'Course retired',
+          message:
+            updated.courseCode + ' is closed to new enrolment. Existing obligations are kept.',
+          durationMs: 8000,
+          action: { label: 'Undo', run: () => this.setActive(updated, true) },
+        });
       },
       error: () => this.acting.set(null),
     });

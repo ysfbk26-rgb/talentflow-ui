@@ -29,6 +29,7 @@
     [totalItems]="courseTotal()"
     [pageIndex]="query().page ?? 0"
     [pageSize]="query().size ?? 20"
+    [rowMuted]="isInactive"
     (queryChange)="onQueryChange($event)"
   >
     <div table-actions class="filters">
@@ -74,26 +75,9 @@
       <app-status-pill [status]="course.active ? 'ACTIVE' : 'INACTIVE'" />
     </ng-template>
     <ng-template appCell="actions" [appCellOf]="courseRows()" let-course>
-      <div class="cluster">
+      <div class="cluster" style="justify-content: flex-end">
         @if (isTraining()) {
-          <button appButton size="sm" variant="ghost" type="button" (click)="openEdit(course)">
-            Edit
-          </button>
-          @if (course.active) {
-            <button appButton size="sm" variant="ghost" type="button" (click)="openBulk(course)">
-              Assign
-            </button>
-          }
-          <button
-            appButton
-            size="sm"
-            type="button"
-            [variant]="course.active ? 'danger' : 'secondary'"
-            [loading]="acting() === course.id"
-            (click)="toggleActive(course)"
-          >
-            {{ course.active ? 'Deactivate' : 'Activate' }}
-          </button>
+          <app-course-row-menu [course]="course" (action)="onMenuAction($event, course)" />
         }
         @if (isManager() && course.active) {
           <button
@@ -156,4 +140,10 @@
     (closed)="bulkOpen.set(false)"
   />
   <app-assign-dialog [course]="assigning()" (closed)="assigning.set(null)" />
+  <app-retire-course-dialog
+    [course]="retiring()"
+    [busy]="acting() === retiring()?.id"
+    (closed)="retiring.set(null)"
+    (confirmed)="retire($event)"
+  />
 </div>

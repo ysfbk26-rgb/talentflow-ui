@@ -6,6 +6,7 @@ import { toHttpParams } from '../../../core/api/http-params';
 import { API_BASE_URL } from '../../../core/config/api.config';
 import type {
   CourseDto,
+  CourseImpactDto,
   CourseQuery,
   LearningPathDto,
   ProviderCode,
@@ -52,6 +53,13 @@ export class CatalogueApiService {
     return this.http.put<CourseDto>(
       this.baseUrl + '/catalogue/courses/' + encodeURIComponent(id),
       body,
+    );
+  }
+
+  /** Counts shown in the "Retire course" confirmation (Training only). */
+  impact(id: Uuid): Observable<CourseImpactDto> {
+    return this.http.get<CourseImpactDto>(
+      this.baseUrl + '/catalogue/courses/' + encodeURIComponent(id) + '/impact',
     );
   }
 

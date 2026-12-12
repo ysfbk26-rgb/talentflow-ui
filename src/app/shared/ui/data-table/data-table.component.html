@@ -63,6 +63,7 @@
           @for (row of visibleRows(); track trackBy()(row, $index); let i = $index) {
             <tr
               [class.clickable]="rowClickable()"
+              [class.is-muted]="rowMuted()?.(row) ?? false"
               [attr.tabindex]="rowClickable() ? 0 : null"
               (click)="onRowClick(row)"
               (keydown)="onRowKeydown($event, row)"
