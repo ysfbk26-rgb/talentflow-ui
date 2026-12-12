@@ -37,6 +37,9 @@
   position: fixed;
   inset: 0;
   z-index: -1;
+  // The further you slide into the future, the more the sky shifts towards violet and pink.
+  filter: hue-rotate(calc(var(--t, 0) * 55deg)) saturate(calc(1 + var(--t, 0) * 0.4));
+  transition: filter 300ms ease;
   background:
     radial-gradient(120% 80% at 50% -10%, #1b1f4d 0%, transparent 60%),
     linear-gradient(180deg, #070a1f 0%, var(--f-bg) 55%, #03040c 100%);
@@ -334,7 +337,7 @@
 .stage {
   width: min(1120px, 100% - 2rem);
   margin: 0 auto;
-  padding: clamp(1rem, 4vh, 3rem) 0 5rem;
+  padding: clamp(1rem, 4vh, 3rem) 0 12rem;
   display: grid;
   gap: 1.5rem;
 }
@@ -348,6 +351,46 @@
   color: var(--f-ink-2);
   font-size: 1.05rem;
   animation: f-rise 600ms ease-out both;
+}
+
+.brief-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-left: auto;
+  height: 2.25rem;
+  padding: 0 0.95rem;
+  border-radius: 999px;
+  border: 1px solid rgba(167, 139, 250, 0.4);
+  background: rgba(167, 139, 250, 0.1);
+  color: var(--f-ink);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 200ms ease,
+    box-shadow 200ms ease;
+
+  small {
+    font-weight: 500;
+    color: var(--f-ink-3);
+  }
+
+  &:hover {
+    background: rgba(167, 139, 250, 0.2);
+    box-shadow: 0 0 24px -6px rgba(167, 139, 250, 0.8);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--f-cyan);
+    outline-offset: 3px;
+  }
+}
+
+.brief-btn--live {
+  border-color: rgba(103, 232, 249, 0.6);
+  box-shadow: 0 0 24px -6px rgba(103, 232, 249, 0.8);
 }
 
 .hello__asof {

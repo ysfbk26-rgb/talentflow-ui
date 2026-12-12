@@ -1,0 +1,160 @@
+<div class="future cst">
+  <div class="future__sky" aria-hidden="true">
+    <span class="orb orb--a"></span>
+    <span class="orb orb--b"></span>
+    <span class="orb orb--c"></span>
+  </div>
+
+  <canvas
+    #sky
+    class="cst__canvas"
+    role="img"
+    [attr.aria-label]="'Skill constellation: ' + (data()?.stars?.length ?? 0) + ' people as stars, grouped by job family'"
+    (pointerdown)="onPointerDown($event)"
+    (pointermove)="onPointerMove($event)"
+    (pointerup)="onPointerUp($event)"
+    (pointerleave)="hover.set(null)"
+    (wheel)="onWheel($event)"
+    (dblclick)="resetView()"
+  ></canvas>
+
+  <header class="bar">
+    <div class="bar__brand">
+      <span class="bar__mark" aria-hidden="true">TF</span>
+      <span class="bar__name">TalentFlow</span>
+      <span class="bar__mode"><span class="dot" aria-hidden="true"></span>Future mode</span>
+    </div>
+    <app-future-nav />
+    <div class="bar__right">
+      <span class="bar__user">{{ auth.displayName() }}</span>
+      <button type="button" class="btn btn--ghost" (click)="back()" title="Back to the present (Alt+Shift+F)">
+        <app-icon name="arrow-left" [size]="16" />
+        <span>Back to the present</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Story panel -->
+  <section class="cst__intro glass-f" aria-live="polite">
+    <p class="eyebrow"><span class="pulse" aria-hidden="true"></span>Skill constellation</p>
+    @if (failed()) {
+      <h1>The sky is cloudy right now.</h1>
+      <p class="muted">The constellation could not be loaded.</p>
+    } @else if (data(); as d) {
+      <h1>Every star is a person. The brighter, the more they learned.</h1>
+      <ul class="insights">
+        @for (line of d.insights; track $index) {
+          <li>{{ line }}</li>
+        }
+      </ul>
+      @if (canSearch()) {
+        <div class="find">
+          <app-icon name="search" [size]="16" />
+          <input
+            type="search"
+            [value]="query()"
+            (input)="onQuery($event)"
+            placeholder="Find someone…"
+            aria-label="Find someone in the constellation"
+          />
+          @if (matches().length) {
+            <ul class="find__list" role="listbox">
+              @for (m of matches(); track m.id) {
+                <li>
+                  <button type="button" (click)="select(m, true)">
+                    <strong>{{ m.name }}</strong><small>{{ m.jobTitle ?? 'No job title' }}</small>
+                  </button>
+                </li>
+              }
+            </ul>
+          }
+        </div>
+      }
+    } @else {
+      <h1>Mapping the stars…</h1>
+      <div class="skeleton"></div>
+    }
+  </section>
+
+  <!-- Person or gap -->
+  @if (selected(); as s) {
+    <aside class="cst__card glass-f" [style.--h]="hueOf(s.topSkill)" aria-live="polite">
+      <button type="button" class="x" (click)="resetView()" aria-label="Close"><app-icon name="x" [size]="16" /></button>
+      <div class="who">
+        <span class="star-dot" aria-hidden="true"></span>
+        <div>
+          <h2>{{ s.name }}@if (s.self) { <span class="you">you</span> }</h2>
+          <p class="muted">{{ s.jobTitle ?? 'No job title yet' }} · {{ familyLabel(s.family) }}</p>
+        </div>
+      </div>
+      <div class="glow-meter" [attr.aria-label]="'Brightness ' + pct(s.brightness) + '%'">
+        <span [style.width.%]="pct(s.brightness)"></span>
+        <strong>{{ pct(s.brightness) }}% bright</strong>
+      </div>
+      <dl class="facts">
+        <div><dt>Courses</dt><dd>{{ s.completedCourses ?? 0 }}</dd></div>
+        <div><dt>Hours</dt><dd>{{ s.hours ?? 0 | number: '1.0-1' }}</dd></div>
+        <div><dt>Certificates</dt><dd>{{ s.certifications ?? 0 }}</dd></div>
+      </dl>
+      <ul class="levels">
+        @for (l of selectedLevels(); track l.skill.id) {
+          <li [style.--h]="l.skill.hue" [class.zero]="!l.value">
+            <span>{{ l.skill.label }}</span>
+            <i><b [style.width.%]="l.value"></b></i>
+            <em>{{ l.value }}%</em>
+          </li>
+        }
+      </ul>
+      <button type="button" class="btn btn--primary btn--block" (click)="chartPath(s)">
+        <app-icon name="sparkles" [size]="16" />
+        <span>{{ s.self ? 'Chart my path' : 'Chart ' + firstName(s.name) + "'s path" }}</span>
+      </button>
+    </aside>
+  } @else if (selectedGap(); as g) {
+    <aside class="cst__card cst__card--gap glass-f" [style.--h]="hueOf(g.skill)" aria-live="polite">
+      <button type="button" class="x" (click)="resetView()" aria-label="Close"><app-icon name="x" [size]="16" /></button>
+      <p class="eyebrow">Dark gap · {{ g.familyLabel }}</p>
+      <h2>{{ g.skillLabel }}</h2>
+      <p class="gap-sentence">{{ g.sentence }}</p>
+      <dl class="facts">
+        <div><dt>Trained</dt><dd>{{ g.learners }} / {{ g.people | number }}</dd></div>
+        <div><dt>Coverage</dt><dd>{{ pct(g.coverage) }}%</dd></div>
+        <div><dt>Courses ready</dt><dd>{{ g.catalogueCourses }}</dd></div>
+      </dl>
+      <button type="button" class="btn btn--primary btn--block" (click)="closeGap(g)">
+        <app-icon name="sparkles" [size]="16" />
+        <span>Chart a path to close it</span>
+      </button>
+    </aside>
+  }
+
+  <!-- Skill legend -->
+  @if (data(); as d) {
+    <nav class="cst__legend" aria-label="Highlight a skill">
+      @for (k of d.skills; track k.id) {
+        <button
+          type="button"
+          class="skill"
+          [style.--h]="k.hue"
+          [class.skill--on]="focusSkill() === k.id"
+          [attr.aria-pressed]="focusSkill() === k.id"
+          (click)="toggleSkill(k.id)"
+          [title]="k.learners + ' people trained, ' + k.catalogueCourses + ' courses in the catalogue'"
+        >
+          <span class="skill__dot" aria-hidden="true"></span>{{ k.label }}
+          <small>{{ pct(k.coverage) }}%</small>
+        </button>
+      }
+      <button type="button" class="skill skill--reset" (click)="resetView(); focusSkill.set(null)">
+        <app-icon name="layers" [size]="14" />Whole sky
+      </button>
+    </nav>
+    <p class="cst__method"><app-icon name="info" [size]="13" />{{ d.method }}</p>
+  }
+
+  @if (hover(); as h) {
+    <div class="tip" [style.left.px]="h.x + 14" [style.top.px]="h.y + 14" role="tooltip">
+      <strong>{{ h.text }}</strong><small>{{ h.sub }}</small>
+    </div>
+  }
+</div>

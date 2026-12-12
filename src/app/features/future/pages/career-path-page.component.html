@@ -1,0 +1,222 @@
+<div class="future cp">
+  <div class="future__sky" aria-hidden="true">
+    <span class="orb orb--a"></span>
+    <span class="orb orb--b"></span>
+    <span class="orb orb--c"></span>
+    <span class="stars"></span>
+    <span class="horizon"></span>
+  </div>
+
+  <header class="bar">
+    <div class="bar__brand">
+      <span class="bar__mark" aria-hidden="true">TF</span>
+      <span class="bar__name">TalentFlow</span>
+      <span class="bar__mode"><span class="dot" aria-hidden="true"></span>Future mode</span>
+    </div>
+    <app-future-nav />
+    <div class="bar__right">
+      <span class="bar__user">{{ auth.displayName() }}</span>
+      <button type="button" class="btn btn--ghost" (click)="back()" title="Back to the present (Alt+Shift+F)">
+        <app-icon name="arrow-left" [size]="16" />
+        <span>Back to the present</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="cp__stage" id="main-content">
+    <!-- Ask -->
+    <section class="ask-goal">
+      <p class="eyebrow"><span class="pulse" aria-hidden="true"></span>Career path</p>
+      <h1>
+        @if (forWhom(); as who) {
+          Where does {{ who }} want to be?
+        } @else {
+          Where do you want to be?
+        }
+      </h1>
+      @if (start(); as s) {
+        <p class="who">
+          @if (forWhom()) {
+            Charting a route for <strong>{{ s.employeeName }}</strong>, {{ s.jobTitle ?? 'no job title yet' }}.
+            <button type="button" class="link" (click)="forMe()">Chart mine instead</button>
+          } @else {
+            Today you are <strong>{{ s.jobTitle ?? 'without a job title' }}</strong>. Say it in your own words.
+          }
+        </p>
+      }
+
+      <form class="goal" (submit)="$event.preventDefault(); run()">
+        <app-icon name="sparkles" [size]="22" />
+        <input
+          #goalInput
+          type="text"
+          name="goal"
+          autocomplete="off"
+          maxlength="300"
+          [value]="goal()"
+          (input)="onGoal($event)"
+          placeholder="I want to become a team lead…"
+          aria-label="Your goal"
+        />
+        <button type="submit" class="btn btn--primary" [disabled]="loading() || !goal().trim()">
+          {{ loading() ? 'Writing…' : 'Write my route' }}
+        </button>
+      </form>
+
+      <div class="goal__row">
+        @if (start(); as s) {
+          <div class="chips">
+            @for (g of s.suggestions; track g) {
+              <button type="button" class="chip chip--btn" (click)="pick(g)">{{ g }}</button>
+            }
+          </div>
+        }
+        <div class="pace" role="group" aria-label="Learning hours per week">
+          <span>Pace</span>
+          @for (h of hourOptions; track h) {
+            <button type="button" [class.on]="hours() === h" [attr.aria-pressed]="hours() === h" (click)="setHours(h)">
+              {{ h }} h/wk
+            </button>
+          }
+        </div>
+      </div>
+
+      @if (error(); as e) {
+        <p class="err" role="alert"><app-icon name="alert-circle" [size]="16" />{{ e }}</p>
+      }
+    </section>
+
+    <!-- Thinking -->
+    @if (loading()) {
+      <section class="thinking" aria-live="polite">
+        @for (line of thinkingLines; track $index) {
+          <p [class.on]="thinking() >= $index" [class.done]="thinking() > $index">
+            <span class="tick" aria-hidden="true"></span>{{ line }}
+          </p>
+        }
+      </section>
+    }
+
+    <!-- Route -->
+    @if (path(); as p) {
+      <section class="route" #result aria-live="polite">
+        <div class="route__head">
+          <div class="route__text">
+            <p class="eyebrow">Route to {{ p.targetRole }}</p>
+            <h2 class="headline">{{ typed() }}<span class="caret" aria-hidden="true"></span></h2>
+            <ul class="story">
+              @for (line of p.story; track $index) {
+                <li [style.--i]="$index">{{ line }}</li>
+              }
+            </ul>
+          </div>
+
+          <div class="ready" [attr.aria-label]="'Ready today ' + p.readinessNow + '%, after the route ' + p.readinessAfter + '%'">
+            <svg viewBox="0 0 140 140" aria-hidden="true">
+              <circle cx="70" cy="70" r="60" class="ready__track" />
+              <circle cx="70" cy="70" r="60" class="ready__after" pathLength="100" [attr.stroke-dasharray]="p.readinessAfter + ' 100'" />
+              <circle cx="70" cy="70" r="60" class="ready__now" pathLength="100" [attr.stroke-dasharray]="p.readinessNow + ' 100'" />
+            </svg>
+            <div class="ready__label">
+              <small>ready</small>
+              <strong>{{ p.readinessNow }}% <span>→</span> {{ p.readinessAfter }}%</strong>
+              <small>today → after</small>
+            </div>
+          </div>
+        </div>
+
+        <!-- Skills -->
+        <div class="skills">
+          @for (k of p.skills; track k.skill) {
+            <div class="sk" [style.--h]="k.hue">
+              <span class="sk__label">{{ k.label }}</span>
+              <span class="sk__bar">
+                <span class="sk__after" [style.width.%]="k.after"></span>
+                <span class="sk__now" [style.width.%]="k.current"></span>
+                <span class="sk__need" [style.left.%]="k.weight" title="Needed for the role"></span>
+              </span>
+              <span class="sk__num">{{ k.current }} → {{ k.after }}%</span>
+            </div>
+          }
+          <p class="skills__key">
+            <span class="k k--now"></span>today <span class="k k--after"></span>after the route
+            <span class="k k--need"></span>what the role needs
+          </p>
+        </div>
+
+        <!-- Week strip -->
+        <div class="strip" aria-hidden="true">
+          @for (s of strip(); track s.id) {
+            <span class="strip__seg" [attr.data-phase]="s.id" [style.left.%]="s.left" [style.width.%]="s.width">
+              {{ s.name }}
+            </span>
+          }
+          <span class="strip__end">{{ p.finishDate | date: 'd MMM' }}</span>
+        </div>
+        <p class="strip__meta">
+          {{ p.totalHours | number: '1.0-1' }} hours over {{ p.weeks }} week{{ p.weeks === 1 ? '' : 's' }} at {{ p.hoursPerWeek }} h a week.
+        </p>
+
+        <!-- Steps -->
+        <ol class="steps">
+          @for (g of grouped(); track g.phase.id) {
+            <li class="phase" [attr.data-phase]="g.phase.id">
+              <app-icon [name]="phaseIcon(g.phase.id)" [size]="16" />
+              <strong>{{ g.phase.name }}</strong>
+              <span>{{ g.phase.description }}</span>
+            </li>
+            @for (s of g.steps; track s.order) {
+              <li class="step" [class.step--milestone]="!s.courseId" [attr.data-phase]="s.phase" [style.--i]="s.order">
+                <span class="node" aria-hidden="true">{{ s.courseId ? s.order : '★' }}</span>
+                <div class="step__card">
+                  <div class="step__top">
+                    @if (s.provider) {
+                      <span class="prov" [attr.data-p]="s.provider">{{ providers[s.provider] }}</span>
+                    }
+                    @if (s.skillLabel) {
+                      <span class="tag">{{ s.skillLabel }}</span>
+                    }
+                    <span class="when">{{ weeks(s) }} · {{ duration(s) }}</span>
+                  </div>
+                  <h3>
+                    @if (s.url) {
+                      <a [href]="s.url" target="_blank" rel="noopener">{{ s.title }}<app-icon name="external-link" [size]="13" /></a>
+                    } @else {
+                      {{ s.title }}
+                    }
+                  </h3>
+                  <p>{{ s.why }}</p>
+                </div>
+              </li>
+            }
+          }
+        </ol>
+
+        <div class="route__actions">
+          @if (sent(); as m) {
+            <span class="done"><app-icon name="check-circle" [size]="18" />{{ m }}</span>
+          } @else {
+            <button type="button" class="btn btn--primary btn--lg" [disabled]="sending()" (click)="send()">
+              <app-icon name="inbox" [size]="18" />
+              <span>{{ sending() ? 'Sending…' : p.self ? 'Send to my inbox' : 'Send to ' + p.employeeName.split(' ')[0] }}</span>
+            </button>
+          }
+          <a class="btn btn--glass btn--lg" routerLink="/future/constellation">
+            <app-icon name="sparkles" [size]="18" /><span>See the constellation</span>
+          </a>
+          <button type="button" class="btn btn--ghost btn--lg" (click)="again()">Try another goal</button>
+        </div>
+
+        <details class="how">
+          <summary><app-icon name="info" [size]="14" />How this route was written</summary>
+          <p>{{ p.method }}</p>
+          <ul>
+            @for (a of p.assumptions; track $index) {
+              <li>{{ a }}</li>
+            }
+          </ul>
+        </details>
+      </section>
+    }
+  </main>
+</div>

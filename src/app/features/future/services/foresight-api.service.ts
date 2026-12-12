@@ -1,10 +1,19 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { API_BASE_URL } from '../../../core/config/api.config';
-import type { ActResultDto, ForesightDto } from '../models/future.models';
+import type {
+  ActResultDto,
+  CareerPathDto,
+  CareerPathRequest,
+  CareerStartDto,
+  ConstellationDto,
+  ForesightDto,
+  SendResultDto,
+  TimelineDto,
+} from '../models/future.models';
 
-/** ai.web.ForesightController. */
+/** ai.web.ForesightController and ai.web.FutureSkillsController. */
 @Injectable({ providedIn: 'root' })
 export class ForesightApiService {
   private readonly http = inject(HttpClient);
@@ -14,7 +23,28 @@ export class ForesightApiService {
     return this.http.get<ForesightDto>(this.baseUrl + '/ai/foresight');
   }
 
+  timeline(): Observable<TimelineDto> {
+    return this.http.get<TimelineDto>(this.baseUrl + '/ai/foresight/timeline');
+  }
+
   nudge(): Observable<ActResultDto> {
     return this.http.post<ActResultDto>(this.baseUrl + '/ai/foresight/nudge', {});
+  }
+
+  constellation(): Observable<ConstellationDto> {
+    return this.http.get<ConstellationDto>(this.baseUrl + '/ai/constellation');
+  }
+
+  careerStart(employeeId?: string | null): Observable<CareerStartDto> {
+    const params = employeeId ? new HttpParams().set('employeeId', employeeId) : undefined;
+    return this.http.get<CareerStartDto>(this.baseUrl + '/ai/career-path/start', { params });
+  }
+
+  careerPath(request: CareerPathRequest): Observable<CareerPathDto> {
+    return this.http.post<CareerPathDto>(this.baseUrl + '/ai/career-path', request);
+  }
+
+  sendCareerPath(request: CareerPathRequest): Observable<SendResultDto> {
+    return this.http.post<SendResultDto>(this.baseUrl + '/ai/career-path/send', request);
   }
 }

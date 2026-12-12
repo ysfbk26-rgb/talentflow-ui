@@ -1,4 +1,4 @@
-<div class="future">
+<div class="future" [style.--t]="skyDay() / 90">
   <div class="future__sky" aria-hidden="true">
     <span class="orb orb--a"></span>
     <span class="orb orb--b"></span>
@@ -13,6 +13,7 @@
       <span class="bar__name">TalentFlow</span>
       <span class="bar__mode"><span class="dot" aria-hidden="true"></span>Future mode</span>
     </div>
+    <app-future-nav />
     <div class="bar__right">
       @if (roleLabel()) {
         <span class="chip">{{ roleLabel() }}</span>
@@ -30,6 +31,11 @@
       {{ greeting() }}, {{ firstName() }}.
       @if (data(); as d) {
         <span class="hello__asof">Reading data as of {{ d.referenceDate | date: 'd MMMM y' }}</span>
+        <button type="button" class="brief-btn" (click)="playBrief()" [class.brief-btn--live]="voice.phase() === 'speaking'">
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" /><path d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" /></svg>
+          <span>{{ voice.phase() === 'speaking' ? 'Playing your brief…' : 'Play my brief' }}</span>
+          <small>30 s</small>
+        </button>
       }
     </p>
 
@@ -164,6 +170,11 @@
         </div>
       </section>
 
+      <!-- Time machine -->
+      @if (timeline(); as t) {
+        <app-time-slider [timeline]="t" [risks]="d.risks" [isSelf]="isSelf()" (dayChange)="skyDay.set($event)" />
+      }
+
       <!-- Forecast -->
       <section class="forecast" id="forecast" #forecast [class.forecast--flash]="highlight()">
         <header class="forecast__head">
@@ -240,4 +251,6 @@
       </section>
     }
   </main>
+
+  <app-brief-player [actionLabel]="briefAction()" [done]="actResult()" (act)="doIt()" (replay)="playBrief()" />
 </div>

@@ -2,6 +2,7 @@ import { DatePipe, DecimalPipe, isPlatformBrowser } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
   PLATFORM_ID,
   computed,
@@ -16,12 +17,12 @@ import { AppIconComponent, ToastService } from '../../../shared/ui';
 import type { AiAnswerDto } from '../../ai-assistant/models/ai.models';
 import { SUGGESTED_PROMPTS } from '../../ai-assistant/pages/suggested-prompts';
 import { AiApiService } from '../../ai-assistant/services/ai-api.service';
-import type {
-  EmployeeRiskDto,
-  ForesightDto,
-  RiskLevel,
-} from '../models/future.models';
+import { AppBriefPlayerComponent } from '../components/brief-player.component';
+import { AppFutureNavComponent } from '../components/future-nav.component';
+import { AppTimeSliderComponent } from '../components/time-slider.component';
+import type { EmployeeRiskDto, ForesightDto, RiskLevel, TimelineDto } from '../models/future.models';
 import { ForesightApiService } from '../services/foresight-api.service';
+import { VoiceBriefService } from '../services/voice-brief.service';
 
 type Filter = 'ALL' | RiskLevel;
 
@@ -40,7 +41,7 @@ const PAGE = 12;
  */
 @Component({
   selector: 'app-future-page',
-  imports: [DatePipe, DecimalPipe, AppIconComponent],
+  imports: [DatePipe, DecimalPipe, AppIconComponent, AppTimeSliderComponent, AppBriefPlayerComponent, AppFutureNavComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './future-page.component.html',
   styleUrl: './future-page.component.scss',
@@ -55,7 +56,12 @@ export class FuturePageComponent {
   private readonly forecastEl = viewChild<ElementRef<HTMLElement>>('forecast');
   private readonly askInput = viewChild<ElementRef<HTMLInputElement>>('askInput');
 
+  protected readonly voice = inject(VoiceBriefService);
+
   protected readonly data = signal<ForesightDto | null>(null);
+  protected readonly timeline = signal<TimelineDto | null>(null);
+  /** Day picked on the time slider (0..90): tints the sky as you travel further. */
+  protected readonly skyDay = signal(0);
   protected readonly loading = signal(true);
   protected readonly failed = signal(false);
 
@@ -113,6 +119,7 @@ export class FuturePageComponent {
 
   constructor() {
     this.load();
+    inject(DestroyRef).onDestroy(() => this.voice.stop());
   }
 
   protected load(): void {
@@ -129,9 +136,23 @@ export class FuturePageComponent {
         this.failed.set(true);
       },
     });
+    this.api.timeline().subscribe({ next: (t) => this.timeline.set(t), error: () => this.timeline.set(null) });
+  }
+
+  /** Plays the ~30 second spoken brief for the session's role. */
+  protected playBrief(): void {
+    const d = this.data();
+    if (!d) return;
+    this.voice.play([`${this.greeting()}, ${this.firstName()}.`, ...d.brief]);
+  }
+
+  protected briefAction(): string | null {
+    const a = this.data()?.nextAction;
+    return a && a.actionKind !== 'NONE' ? a.actionLabel : null;
   }
 
   protected back(): void {
+    this.voice.stop();
     void this.future.travel('present');
   }
 
