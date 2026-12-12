@@ -2,6 +2,8 @@ import { CurrencyPipe, DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { AuthService } from '../../../core/auth/auth.service';
+import { I18nService } from '../../../core/i18n/i18n.service';
+import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { AssignDialogComponent } from '../components/assign-dialog.component';
 import { BulkAssignDialogComponent } from '../components/bulk-assign-dialog.component';
 import { CourseFormDialogComponent } from '../components/course-form-dialog.component';
@@ -44,6 +46,7 @@ import { CatalogueApiService } from '../services/catalogue-api.service';
     AppCellDirective,
     AppDataTableComponent,
     AppStatusPillComponent,
+    TranslatePipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './catalogue-page.component.html',
@@ -52,6 +55,7 @@ export class CataloguePageComponent {
   private readonly api = inject(CatalogueApiService);
   private readonly toasts = inject(ToastService);
   protected readonly auth = inject(AuthService);
+  protected readonly i18n = inject(I18nService);
 
   protected readonly isTraining = computed(() => this.auth.hasRole('TRAINING'));
   protected readonly isManager = computed(() => this.auth.hasRole('MANAGER'));
@@ -88,22 +92,22 @@ export class CataloguePageComponent {
   );
   protected readonly pathRows = computed(() => (this.paths.hasValue() ? this.paths.value() : []));
 
-  protected readonly courseColumns: readonly TableColumn<CourseDto>[] = [
-    { key: 'courseCode', header: 'Code', width: '120px' },
-    { key: 'title', header: 'Course' },
-    { key: 'provider', header: 'Provider' },
-    { key: 'durationHours', header: 'Hours', align: 'end', hideBelow: 'md' },
-    { key: 'costEur', header: 'Cost', align: 'end', hideBelow: 'md' },
-    { key: 'active', header: 'Status' },
+  protected readonly courseColumns = computed<readonly TableColumn<CourseDto>[]>(() => [
+    { key: 'courseCode', header: this.i18n.t('common.code'), width: '120px' },
+    { key: 'title', header: this.i18n.t('common.course') },
+    { key: 'provider', header: this.i18n.t('common.provider') },
+    { key: 'durationHours', header: this.i18n.t('catalogue.hours'), align: 'end', hideBelow: 'md' },
+    { key: 'costEur', header: this.i18n.t('common.cost'), align: 'end', hideBelow: 'md' },
+    { key: 'active', header: this.i18n.t('common.status') },
     { key: 'actions', header: '', searchable: false, align: 'end' },
-  ];
+  ]);
 
-  protected readonly pathColumns: readonly TableColumn<LearningPathDto>[] = [
-    { key: 'pathCode', header: 'Code', sortable: true, width: '140px' },
-    { key: 'name', header: 'Learning path', sortable: true },
+  protected readonly pathColumns = computed<readonly TableColumn<LearningPathDto>[]>(() => [
+    { key: 'pathCode', header: this.i18n.t('common.code'), sortable: true, width: '140px' },
+    { key: 'name', header: this.i18n.t('common.learningPath'), sortable: true },
     {
       key: 'modules',
-      header: 'Modules',
+      header: this.i18n.t('catalogue.modules'),
       value: (p) => p.modules.length,
       sortable: true,
       align: 'end',
@@ -111,12 +115,12 @@ export class CataloguePageComponent {
     },
     {
       key: 'mandatoryModuleCount',
-      header: 'Mandatory',
+      header: this.i18n.t('common.mandatory'),
       sortable: true,
       align: 'end',
       searchable: false,
     },
-  ];
+  ]);
 
   protected onQueryChange(change: TableQuery): void {
     this.query.update((q) => ({
@@ -219,8 +223,8 @@ export class CataloguePageComponent {
       next: () => {
         this.acting.set(null);
         this.toasts.success(
-          'Enrolled',
-          'You are enrolled in ' + course.title + '. It does not affect your compliance rate.',
+          this.i18n.t('catalogue.enrolled'),
+          this.i18n.t('catalogue.enrolledDetail', { title: course.title }),
         );
       },
       error: () => this.acting.set(null),

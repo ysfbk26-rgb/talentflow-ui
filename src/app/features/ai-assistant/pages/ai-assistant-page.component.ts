@@ -2,6 +2,8 @@ import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { AuthService } from '../../../core/auth/auth.service';
 import { FutureModeService } from '../../../core/future/future-mode.service';
+import { I18nService } from '../../../core/i18n/i18n.service';
+import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import {
   AppBadgeComponent,
   AppButtonComponent,
@@ -11,11 +13,11 @@ import {
 } from '../../../shared/ui';
 import type { AiAnswerDto, AiCitation } from '../models/ai.models';
 import { AiApiService } from '../services/ai-api.service';
-import { SUGGESTED_PROMPTS } from './suggested-prompts';
+import { SUGGESTED_PROMPTS, SUGGESTED_PROMPT_KEYS } from './suggested-prompts';
 
 @Component({
   selector: 'app-ai-assistant-page',
-  imports: [DatePipe, AppBadgeComponent, AppButtonComponent, AppCardComponent, AppIconComponent],
+  imports: [DatePipe, TranslatePipe, AppBadgeComponent, AppButtonComponent, AppCardComponent, AppIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './ai-assistant-page.component.html',
   styleUrl: './ai-assistant-page.component.scss',
@@ -24,6 +26,7 @@ export class AiAssistantPageComponent {
   private readonly api = inject(AiApiService);
   private readonly toasts = inject(ToastService);
   private readonly auth = inject(AuthService);
+  protected readonly i18n = inject(I18nService);
   private readonly future = inject(FutureModeService);
 
   protected readonly draft = signal('');
@@ -32,7 +35,10 @@ export class AiAssistantPageComponent {
   protected readonly selectedCitation = signal<AiCitation | null>(null);
   protected readonly prompts = computed(() => {
     const role = this.auth.activeRole();
-    return role ? SUGGESTED_PROMPTS[role] : [];
+    this.i18n.locale();
+    return role
+      ? SUGGESTED_PROMPTS[role].map((prompt) => this.i18n.t(SUGGESTED_PROMPT_KEYS[prompt] ?? prompt))
+      : [];
   });
 
   constructor() {
@@ -70,7 +76,7 @@ export class AiAssistantPageComponent {
       },
       error: () => {
         this.asking.set(false);
-        this.toasts.error('The assistant could not answer', 'Please try again.');
+        this.toasts.error(this.i18n.t('ai.errorTitle'), this.i18n.t('ai.errorDetail'));
       },
     });
   }
@@ -80,6 +86,8 @@ export class AiAssistantPageComponent {
   }
 
   protected reasonLabel(reason: string | null): string {
-    return (reason ?? 'REFUSED').toLowerCase().replaceAll('_', ' ');
+    const code = (reason ?? 'REFUSED').toLowerCase();
+    const key = 'ai.reasons.' + code;
+    return this.i18n.has(key) ? this.i18n.t(key) : code.replaceAll('_', ' ');
   }
 }

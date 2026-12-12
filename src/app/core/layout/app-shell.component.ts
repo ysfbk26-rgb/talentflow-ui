@@ -11,16 +11,34 @@ import {
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
+import { TranslatePipe } from '../i18n/translate.pipe';
 import { AppBadgeComponent } from '../../shared/ui/badge/badge.component';
 import { AppButtonComponent } from '../../shared/ui/button/button.component';
 import { AppIconComponent } from '../../shared/ui/icon/icon.component';
-import { ROLE_LABELS } from '../auth/auth.models';
+import { I18nService } from '../i18n/i18n.service';
 import { AuthService } from '../auth/auth.service';
 import { FutureModeService } from '../future/future-mode.service';
 import { BrowserStorage } from '../storage/browser-storage.service';
 import { STORAGE_KEYS } from '../storage/storage-keys';
+import { LanguageSwitcherComponent } from '../../shared/components/language-switcher/language-switcher.component';
 import { ThemeService } from '../theme/theme.service';
 import { APP_FEATURES, NAV_SECTIONS } from './navigation';
+
+const ROUTE_TITLE_KEYS: Readonly<Record<string, string>> = {
+  Dashboard: 'nav.dashboard',
+  'AI assistant': 'nav.aiAssistant',
+  Employees: 'nav.employees',
+  Catalogue: 'nav.catalogue',
+  Compliance: 'nav.compliance',
+  Certifications: 'nav.certifications',
+  'Training requests': 'nav.requests',
+  'Data imports': 'nav.imports',
+  'Import batch': 'titles.importBatch',
+  'IFCAM sync': 'nav.ifcam',
+  'Audit trail': 'nav.audit',
+  'Access denied': 'titles.accessDenied',
+  'Page not found': 'titles.pageNotFound',
+};
 
 const MOBILE_QUERY = '(max-width: 959.98px)';
 
@@ -35,6 +53,8 @@ const MOBILE_QUERY = '(max-width: 959.98px)';
     AppBadgeComponent,
     AppButtonComponent,
     AppNotificationBellComponent,
+    LanguageSwitcherComponent,
+    TranslatePipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './app-shell.component.html',
@@ -43,6 +63,7 @@ const MOBILE_QUERY = '(max-width: 959.98px)';
 export class AppShellComponent {
   protected readonly auth = inject(AuthService);
   protected readonly theme = inject(ThemeService);
+  private readonly i18n = inject(I18nService);
   private readonly router = inject(Router);
   private readonly future = inject(FutureModeService);
   private readonly storage = inject(BrowserStorage);
@@ -62,7 +83,7 @@ export class AppShellComponent {
     })).filter((section) => section.items.length > 0);
   });
 
-  protected readonly pageTitle = toSignal(
+  private readonly routeTitle = toSignal(
     this.router.events.pipe(
       filter((event) => event instanceof NavigationEnd),
       map(() => this.resolveTitle()),
@@ -70,9 +91,16 @@ export class AppShellComponent {
     { initialValue: this.resolveTitle() },
   );
 
+  /** Topbar title, translated from the route title into the active language. */
+  protected readonly pageTitle = computed(() => {
+    const title = this.routeTitle();
+    const key = ROUTE_TITLE_KEYS[title];
+    return key ? this.i18n.t(key) : title;
+  });
+
   protected readonly roleLabel = computed(() => {
     const role = this.auth.activeRole();
-    return role ? ROLE_LABELS[role] : '';
+    return role ? this.i18n.t('roles.' + role) : '';
   });
 
   protected readonly initials = computed(() =>

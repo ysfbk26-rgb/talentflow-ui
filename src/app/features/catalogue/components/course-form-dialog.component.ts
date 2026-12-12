@@ -8,6 +8,8 @@ import {
   signal,
 } from '@angular/core';
 import { AppButtonComponent, AppModalComponent, ToastService } from '../../../shared/ui';
+import { I18nService } from '../../../core/i18n/i18n.service';
+import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { CourseDto, PROVIDER_LABELS, ProviderCode } from '../models/catalogue.models';
 import { CatalogueApiService, CourseWriteRequest } from '../services/catalogue-api.service';
 
@@ -38,20 +40,24 @@ const EMPTY: CourseForm = {
 /** AT10: Training creates or edits a course. Code and provider are immutable after creation. */
 @Component({
   selector: 'app-course-form-dialog',
-  imports: [AppButtonComponent, AppModalComponent],
+  imports: [AppButtonComponent, AppModalComponent, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-modal
       size="lg"
       [open]="open()"
-      [title]="course() ? 'Edit course ' + course()!.courseCode : 'New course'"
-      description="Changes are audited. Active courses need an external URL."
+      [title]="
+        course()
+          ? ('catalogue.form.editTitle' | t: { code: course()!.courseCode })
+          : ('catalogue.form.newTitle' | t)
+      "
+      [description]="'catalogue.form.description' | t"
       (closed)="closed.emit()"
     >
       <form class="stack" (submit)="$event.preventDefault(); save()">
         <div class="form-row">
           <div class="field">
-            <label class="field__label" for="cf-code">Course code</label>
+            <label class="field__label" for="cf-code">{{ 'catalogue.form.courseCode' | t }}</label>
             <input
               id="cf-code"
               class="input"
@@ -62,7 +68,7 @@ const EMPTY: CourseForm = {
             />
           </div>
           <div class="field">
-            <label class="field__label" for="cf-provider">Provider</label>
+            <label class="field__label" for="cf-provider">{{ 'common.provider' | t }}</label>
             <select
               id="cf-provider"
               class="select"
@@ -77,7 +83,7 @@ const EMPTY: CourseForm = {
           </div>
         </div>
         <div class="field">
-          <label class="field__label" for="cf-title">Title</label>
+          <label class="field__label" for="cf-title">{{ 'common.title' | t }}</label>
           <input
             id="cf-title"
             class="input"
@@ -87,7 +93,7 @@ const EMPTY: CourseForm = {
           />
         </div>
         <div class="field">
-          <label class="field__label" for="cf-desc">Description</label>
+          <label class="field__label" for="cf-desc">{{ 'common.description' | t }}</label>
           <textarea
             id="cf-desc"
             class="input"
@@ -99,7 +105,7 @@ const EMPTY: CourseForm = {
         </div>
         <div class="form-row">
           <div class="field">
-            <label class="field__label" for="cf-category">Category</label>
+            <label class="field__label" for="cf-category">{{ 'common.category' | t }}</label>
             <input
               id="cf-category"
               class="input"
@@ -109,7 +115,7 @@ const EMPTY: CourseForm = {
             />
           </div>
           <div class="field">
-            <label class="field__label" for="cf-hours">Estimated hours</label>
+            <label class="field__label" for="cf-hours">{{ 'catalogue.form.estimatedHours' | t }}</label>
             <input
               id="cf-hours"
               class="input"
@@ -129,11 +135,11 @@ const EMPTY: CourseForm = {
               [checked]="form().paid"
               (change)="togglePaid($event)"
             />
-            <span class="field__label">Paid course (requires approval workflow)</span>
+            <span class="field__label">{{ 'catalogue.form.paidCourse' | t }}</span>
           </label>
           @if (form().paid) {
             <div class="field">
-              <label class="field__label" for="cf-cost">Cost (EUR)</label>
+              <label class="field__label" for="cf-cost">{{ 'common.costEur' | t }}</label>
               <input
                 id="cf-cost"
                 class="input"
@@ -147,7 +153,7 @@ const EMPTY: CourseForm = {
           }
         </div>
         <div class="field">
-          <label class="field__label" for="cf-url">External URL</label>
+          <label class="field__label" for="cf-url">{{ 'catalogue.form.externalUrl' | t }}</label>
           <input
             id="cf-url"
             class="input"
@@ -159,9 +165,9 @@ const EMPTY: CourseForm = {
         </div>
       </form>
       <div modal-footer class="cluster">
-        <button appButton variant="ghost" type="button" (click)="closed.emit()">Cancel</button>
+        <button appButton variant="ghost" type="button" (click)="closed.emit()">{{ 'common.cancel' | t }}</button>
         <button appButton type="button" [loading]="saving()" [disabled]="!valid()" (click)="save()">
-          {{ course() ? 'Save changes' : 'Create course' }}
+          {{ (course() ? 'common.saveChanges' : 'catalogue.form.create') | t }}
         </button>
       </div>
     </app-modal>
@@ -170,6 +176,7 @@ const EMPTY: CourseForm = {
 export class CourseFormDialogComponent {
   private readonly api = inject(CatalogueApiService);
   private readonly toasts = inject(ToastService);
+  private readonly i18n = inject(I18nService);
 
   readonly open = input(false);
   /** null = create. */
@@ -245,7 +252,7 @@ export class CourseFormDialogComponent {
       next: (saved) => {
         this.saving.set(false);
         this.toasts.success(
-          c ? 'Course updated' : 'Course created',
+          this.i18n.t(c ? 'catalogue.form.updated' : 'catalogue.form.created'),
           saved.courseCode + ' · ' + saved.title,
         );
         this.saved.emit(saved);

@@ -3,6 +3,8 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { rxResource } from '@angular/core/rxjs-interop';
 import { of } from 'rxjs';
 import type { Uuid } from '../../../core/api/api.models';
+import { I18nService } from '../../../core/i18n/i18n.service';
+import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import {
   AppBadgeComponent,
   AppButtonComponent,
@@ -42,6 +44,7 @@ type Tab = 'sync' | 'movements';
     AppKpiCardComponent,
     AppModalComponent,
     AppStatusPillComponent,
+    TranslatePipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './ifcam-page.component.html',
@@ -50,6 +53,7 @@ type Tab = 'sync' | 'movements';
 export class IfcamPageComponent {
   private readonly api = inject(IfcamApiService);
   private readonly toasts = inject(ToastService);
+  protected readonly i18n = inject(I18nService);
 
   protected readonly actions = CHANGE_ACTIONS;
   protected readonly tab = signal<Tab>('sync');
@@ -96,26 +100,26 @@ export class IfcamPageComponent {
     () => this.movementRows().filter((m) => m.status === 'PENDING' && m.due).length,
   );
 
-  protected readonly changeColumns: readonly TableColumn<ChangeLineDto>[] = [
+  protected readonly changeColumns = computed<readonly TableColumn<ChangeLineDto>[]>(() => [
     { key: 'externalId', header: 'ExternalId', width: '10rem' },
-    { key: 'action', header: 'Action', width: '8rem' },
-    { key: 'field', header: 'Field', width: '14rem' },
-    { key: 'before', header: 'Before', hideBelow: 'md' },
-    { key: 'after', header: 'After', hideBelow: 'md' },
-  ];
+    { key: 'action', header: this.i18n.t('ifcam.action'), width: '8rem' },
+    { key: 'field', header: this.i18n.t('ifcam.field'), width: '14rem' },
+    { key: 'before', header: this.i18n.t('common.before'), hideBelow: 'md' },
+    { key: 'after', header: this.i18n.t('common.after'), hideBelow: 'md' },
+  ]);
 
-  protected readonly movementColumns: readonly TableColumn<MovementDto>[] = [
-    { key: 'movementId', header: 'Movement', width: '7rem' },
-    { key: 'scenario', header: 'Scenario' },
-    { key: 'employee', header: 'Employee', value: (m) => m.employeeName ?? m.employeeEmailBefore },
+  protected readonly movementColumns = computed<readonly TableColumn<MovementDto>[]>(() => [
+    { key: 'movementId', header: this.i18n.t('ifcam.movement'), width: '7rem' },
+    { key: 'scenario', header: this.i18n.t('ifcam.scenario') },
+    { key: 'employee', header: this.i18n.t('common.employee'), value: (m) => m.employeeName ?? m.employeeEmailBefore },
     {
       key: 'externalId',
       header: 'ExternalId',
       value: (m) => m.currentExternalId ?? m.externalIdBefore,
     },
-    { key: 'effectiveDate', header: 'Effective', width: '8rem' },
-    { key: 'status', header: 'Status', width: '8rem' },
-  ];
+    { key: 'effectiveDate', header: this.i18n.t('ifcam.effective'), width: '8rem' },
+    { key: 'status', header: this.i18n.t('common.status'), width: '8rem' },
+  ]);
 
   protected setTab(tab: Tab): void {
     this.tab.set(tab);
@@ -144,15 +148,13 @@ export class IfcamPageComponent {
         this.selectedRunId.set(run.id);
         this.refresh.update((v) => v + 1);
         this.toasts.success(
-          'IFCAM sync completed',
-          run.totalRows +
-            ' rows · ' +
-            run.addedCount +
-            ' added · ' +
-            run.removedCount +
-            ' removed · ' +
-            run.modifiedCount +
-            ' modified fields',
+          this.i18n.t('ifcam.syncCompleted'),
+          this.i18n.t('ifcam.syncCompletedDetail', {
+            rows: run.totalRows,
+            added: run.addedCount,
+            removed: run.removedCount,
+            modified: run.modifiedCount,
+          }),
         );
       },
       error: () => this.running.set(false),
@@ -165,22 +167,20 @@ export class IfcamPageComponent {
       next: (res) => {
         this.applying.set(false);
         this.refresh.update((v) => v + 1);
-        const msg =
-          res.applied +
-          ' applied · ' +
-          res.alreadyApplied +
-          ' already applied · ' +
-          res.notDue +
-          ' not yet due';
+        const msg = this.i18n.t('ifcam.movementsDetail', {
+          applied: res.applied,
+          already: res.alreadyApplied,
+          notDue: res.notDue,
+        });
         if (res.failed > 0) {
           this.toasts.warning(
-            'Movements applied with failures',
-            msg + ' · ' + res.failed + ' failed',
+            this.i18n.t('ifcam.movementsFailed'),
+            msg + this.i18n.t('ifcam.failedSuffix', { count: res.failed }),
           );
         } else if (res.applied === 0) {
-          this.toasts.info('No due movements to apply', msg);
+          this.toasts.info(this.i18n.t('ifcam.noDue'), msg);
         } else {
-          this.toasts.success('Movements applied', msg);
+          this.toasts.success(this.i18n.t('ifcam.movementsApplied'), msg);
         }
       },
       error: () => this.applying.set(false),

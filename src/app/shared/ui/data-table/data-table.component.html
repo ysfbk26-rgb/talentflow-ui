@@ -3,12 +3,12 @@
     @if (searchable()) {
       <label class="search">
         <app-icon name="search" [size]="16" />
-        <span class="sr-only">Search</span>
+        <span class="sr-only">{{ 'common.search' | t }}</span>
         <input
           class="input input--sm"
           type="search"
           [value]="searchInput()"
-          [placeholder]="searchPlaceholder()"
+          [placeholder]="searchPlaceholder() ?? ('common.search' | t)"
           (input)="onSearch($event)"
         />
       </label>
@@ -92,13 +92,13 @@
                 <div class="empty-state">
                   <span class="empty-state__icon"><app-icon name="inbox" [size]="22" /></span>
                   <p class="empty-state__title">
-                    {{ searchTerm() ? 'No matching results' : emptyTitle() }}
+                    {{ searchTerm() ? ('common.table.noMatchingResults' | t) : (emptyTitle() ?? ('common.table.emptyTitle' | t)) }}
                   </p>
                   <p class="empty-state__message">
                     {{
                       searchTerm()
-                        ? 'Nothing matches "' + searchTerm() + '". Try another search.'
-                        : emptyMessage()
+                        ? ('common.table.nothingMatches' | t: { term: searchTerm() })
+                        : (emptyMessage() ?? ('common.table.emptyMessage' | t))
                     }}
                   </p>
                 </div>
@@ -114,29 +114,38 @@
     <div class="footer">
       <p class="range">
         @if (total() > 0) {
-          Showing <strong>{{ rangeStart() | number }}-{{ rangeEnd() | number }}</strong> of
-          <strong>{{ total() | number }}</strong>
+          {{
+            'common.table.showing'
+              | t
+                : {
+                    start: (rangeStart() | number: undefined : i18n.locale()) ?? '',
+                    end: (rangeEnd() | number: undefined : i18n.locale()) ?? '',
+                    total: (total() | number: undefined : i18n.locale()) ?? '',
+                  }
+          }}
         } @else {
-          No results
+          {{ 'common.table.noResults' | t }}
         }
       </p>
       <div class="pager">
         <label class="page-size">
-          <span>Rows</span>
+          <span>{{ 'common.table.rows' | t }}</span>
           <select class="select select--sm" (change)="onPageSizeChange($event)">
             @for (option of pageSizeOptions(); track option) {
               <option [value]="option" [selected]="option === size()">{{ option }}</option>
             }
           </select>
         </label>
-        <span class="nowrap">Page {{ safePage() + 1 }} of {{ pageCount() }}</span>
+        <span class="nowrap">{{
+          'common.table.pageOf' | t: { page: safePage() + 1, pages: pageCount() }
+        }}</span>
         <button
           appButton
           variant="secondary"
           size="sm"
           iconOnly
           type="button"
-          aria-label="Previous page"
+          [attr.aria-label]="'common.table.previousPage' | t"
           [disabled]="safePage() === 0 || loading()"
           (click)="goToPage(safePage() - 1)"
         >
@@ -148,7 +157,7 @@
           size="sm"
           iconOnly
           type="button"
-          aria-label="Next page"
+          [attr.aria-label]="'common.table.nextPage' | t"
           [disabled]="safePage() >= pageCount() - 1 || loading()"
           (click)="goToPage(safePage() + 1)"
         >

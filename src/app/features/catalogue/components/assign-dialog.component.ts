@@ -11,6 +11,8 @@ import {
 import { rxResource } from '@angular/core/rxjs-interop';
 import { of } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
+import { I18nService } from '../../../core/i18n/i18n.service';
+import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { AppButtonComponent, AppModalComponent, ToastService } from '../../../shared/ui';
 import { AssignmentsApiService } from '../../compliance/services/assignments-api.service';
 import { EmployeeSummary } from '../../employees/models/employee.models';
@@ -20,25 +22,25 @@ import { CourseDto } from '../models/catalogue.models';
 /** AT01: MANAGER assigns (mandatory, with target date) or recommends a course to a direct report. */
 @Component({
   selector: 'app-assign-dialog',
-  imports: [AppButtonComponent, AppModalComponent],
+  imports: [AppButtonComponent, AppModalComponent, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-modal
       [open]="course() !== null"
-      [title]="'Assign / recommend ' + (course()?.courseCode ?? '')"
+      [title]="'catalogue.assign.title' | t: { code: course()?.courseCode ?? '' }"
       [description]="course()?.title ?? ''"
       (closed)="closed.emit()"
     >
       <form class="stack" (submit)="$event.preventDefault(); save()">
         <div class="field">
-          <label class="field__label" for="ad-employee">Direct report</label>
+          <label class="field__label" for="ad-employee">{{ 'catalogue.assign.directReport' | t }}</label>
           <select
             id="ad-employee"
             class="select"
             [value]="employeeId()"
             (change)="employeeId.set($any($event.target).value)"
           >
-            <option value="">Select an employee</option>
+            <option value="">{{ 'catalogue.assign.selectEmployee' | t }}</option>
             @for (e of reports(); track e.id) {
               <option [value]="e.id">
                 {{ e.fullName }}{{ e.jobTitle ? ' · ' + e.jobTitle : '' }}
@@ -47,7 +49,7 @@ import { CourseDto } from '../models/catalogue.models';
           </select>
         </div>
         <div class="field">
-          <span class="field__label">Type</span>
+          <span class="field__label">{{ 'common.type' | t }}</span>
           <div class="cluster">
             <label class="cluster" for="ad-rec">
               <input
@@ -57,7 +59,7 @@ import { CourseDto } from '../models/catalogue.models';
                 [checked]="type() === 'RECOMMENDED'"
                 (change)="type.set('RECOMMENDED')"
               />
-              Recommend (does not affect compliance)
+              {{ 'catalogue.assign.recommendOption' | t }}
             </label>
             <label class="cluster" for="ad-man">
               <input
@@ -67,13 +69,13 @@ import { CourseDto } from '../models/catalogue.models';
                 [checked]="type() === 'MANDATORY'"
                 (change)="type.set('MANDATORY')"
               />
-              Mandatory
+              {{ 'common.mandatory' | t }}
             </label>
           </div>
         </div>
         @if (type() === 'MANDATORY') {
           <div class="field">
-            <label class="field__label" for="ad-due">Target date</label>
+            <label class="field__label" for="ad-due">{{ 'common.targetDate' | t }}</label>
             <input
               id="ad-due"
               class="input"
@@ -86,9 +88,9 @@ import { CourseDto } from '../models/catalogue.models';
         }
       </form>
       <div modal-footer class="cluster">
-        <button appButton variant="ghost" type="button" (click)="closed.emit()">Cancel</button>
+        <button appButton variant="ghost" type="button" (click)="closed.emit()">{{ 'common.cancel' | t }}</button>
         <button appButton type="button" [loading]="saving()" [disabled]="!valid()" (click)="save()">
-          {{ type() === 'MANDATORY' ? 'Assign' : 'Recommend' }}
+          {{ (type() === 'MANDATORY' ? 'common.assign' : 'catalogue.assign.recommend') | t }}
         </button>
       </div>
     </app-modal>
@@ -99,6 +101,7 @@ export class AssignDialogComponent {
   private readonly employeesApi = inject(EmployeesApiService);
   private readonly auth = inject(AuthService);
   private readonly toasts = inject(ToastService);
+  private readonly i18n = inject(I18nService);
 
   readonly course = input<CourseDto | null>(null);
   readonly closed = output<void>();
@@ -148,8 +151,12 @@ export class AssignDialogComponent {
         next: (a) => {
           this.saving.set(false);
           this.toasts.success(
-            this.type() === 'MANDATORY' ? 'Mandatory course assigned' : 'Course recommended',
-            a.employee.fullName + ' has been notified.',
+            this.i18n.t(
+              this.type() === 'MANDATORY'
+                ? 'catalogue.assign.assignedToast'
+                : 'catalogue.assign.recommendedToast',
+            ),
+            this.i18n.t('catalogue.assign.notified', { name: a.employee.fullName }),
           );
           this.closed.emit();
         },

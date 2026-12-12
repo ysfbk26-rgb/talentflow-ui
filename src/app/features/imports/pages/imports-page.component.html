@@ -1,27 +1,26 @@
 <div class="page">
   <header class="page-header">
     <div>
-      <h2 class="page-header__title">Data imports</h2>
+      <h2 class="page-header__title">{{ 'imports.title' | t }}</h2>
       <p class="page-header__subtitle">
-        Idempotent CSV/Excel imports with email-only matching. Re-uploading the same file never
-        creates duplicates.
+        {{ 'imports.subtitle' | t }}
       </p>
     </div>
     <div class="page-header__actions">
       <button appButton type="button" (click)="openUpload()">
-        <app-icon name="upload" [size]="16" /> Upload file
+        <app-icon name="upload" [size]="16" /> {{ 'imports.uploadFile' | t }}
       </button>
     </div>
   </header>
 
   <app-data-table
     mode="server"
-    caption="Import batches"
-    emptyTitle="No imports yet"
-    emptyMessage="Upload the HR register first, then the catalogue and provider extracts."
+    [caption]="'imports.batches' | t"
+    [emptyTitle]="'imports.emptyTitle' | t"
+    [emptyMessage]="'imports.emptyMessage' | t"
     [searchable]="false"
     [rows]="rows()"
-    [columns]="columns"
+    [columns]="columns()"
     [loading]="batches.isLoading()"
     [totalItems]="total()"
     [pageIndex]="query().page ?? 0"
@@ -31,18 +30,18 @@
     (queryChange)="onQueryChange($event)"
   >
     <div table-actions class="filters">
-      <label class="sr-only" for="batch-source">Source type</label>
+      <label class="sr-only" for="batch-source">{{ 'imports.sourceType' | t }}</label>
       <select id="batch-source" class="select select--sm" (change)="onSourceFilter($event)">
-        <option value="">All sources</option>
+        <option value="">{{ 'common.filters.allSources' | t }}</option>
         @for (type of sourceTypeOptions(); track type) {
-          <option [value]="type">{{ labels[type] }}</option>
+          <option [value]="type">{{ sourceLabel(type) }}</option>
         }
       </select>
     </div>
     <ng-template appCell="fileName" [appCellOf]="rows()" let-batch>
       <span class="cell-primary">{{ batch.fileName }}</span>
       <span class="cell-secondary"
-        >{{ labels[batch.sourceType]
+        >{{ sourceLabel(batch.sourceType)
         }}{{ batch.periodLabel ? ' · ' + batch.periodLabel : '' }}</span
       >
     </ng-template>
@@ -55,12 +54,12 @@
       }}</app-badge>
     </ng-template>
     <ng-template appCell="startedAt" [appCellOf]="rows()" let-batch>
-      <span class="nowrap">{{ batch.startedAt | date: 'medium' }}</span>
+      <span class="nowrap">{{ batch.startedAt | date: 'medium' : undefined : i18n.locale() }}</span>
     </ng-template>
   </app-data-table>
 
   <app-modal
-    title="Upload a data file"
+    [title]="'imports.uploadTitle' | t"
     description="POST /api/v1/imports/upload (multipart)"
     [open]="uploadOpen()"
     (closed)="uploadOpen.set(false)"
@@ -73,16 +72,16 @@
       novalidate
     >
       <div class="field">
-        <label class="field__label" for="upload-source">Source type</label>
+        <label class="field__label" for="upload-source">{{ 'imports.sourceType' | t }}</label>
         <select id="upload-source" class="select" formControlName="sourceType">
-          <option value="" disabled>Select a source type</option>
+          <option value="" disabled>{{ 'imports.selectSourceType' | t }}</option>
           @for (type of sourceTypeOptions(); track type) {
-            <option [value]="type">{{ labels[type] }}</option>
+            <option [value]="type">{{ sourceLabel(type) }}</option>
           }
         </select>
       </div>
       <div class="field">
-        <label class="field__label" for="upload-file">File (CSV or Excel)</label>
+        <label class="field__label" for="upload-file">{{ 'imports.fileCsvExcel' | t }}</label>
         <input
           id="upload-file"
           class="input"
@@ -91,19 +90,19 @@
           (change)="onFileSelected($event)"
         />
         @if (uploadForm.touched && !file()) {
-          <p class="field__error">Choose a file to import.</p>
+          <p class="field__error">{{ 'imports.chooseFile' | t }}</p>
         }
       </div>
       <div class="field">
         <label class="field__label" for="upload-period"
-          >Period label <span class="text-muted">(optional)</span></label
+          >{{ 'imports.periodLabel' | t }} <span class="text-muted">({{ 'common.optional' | t }})</span></label
         >
         <input
           id="upload-period"
           class="input"
           type="text"
           formControlName="periodLabel"
-          placeholder="e.g. 2026-Q4"
+          [placeholder]="'imports.periodPlaceholder' | t"
         />
       </div>
     </form>
@@ -114,10 +113,10 @@
       type="button"
       (click)="uploadOpen.set(false)"
     >
-      Cancel
+      {{ 'common.cancel' | t }}
     </button>
     <button modal-footer appButton type="submit" form="upload-form" [loading]="uploading()">
-      Import
+      {{ 'imports.import' | t }}
     </button>
   </app-modal>
 </div>

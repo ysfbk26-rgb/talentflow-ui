@@ -11,12 +11,14 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { of } from 'rxjs';
 import { AppButtonComponent, AppIconComponent } from '../../shared/ui';
+import { I18nService } from '../i18n/i18n.service';
+import { TranslatePipe } from '../i18n/translate.pipe';
 import { NotificationDto, NotificationsApiService } from './notifications-api.service';
 
 /** Topbar bell: unread badge plus a popover with the latest notifications. */
 @Component({
   selector: 'app-notification-bell',
-  imports: [DatePipe, AppButtonComponent, AppIconComponent],
+  imports: [DatePipe, AppButtonComponent, AppIconComponent, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './notification-bell.component.html',
   styleUrl: './notification-bell.component.scss',
@@ -29,6 +31,7 @@ export class AppNotificationBellComponent {
   private readonly api = inject(NotificationsApiService);
   private readonly router = inject(Router);
   private readonly host = inject(ElementRef<HTMLElement>);
+  protected readonly i18n = inject(I18nService);
 
   protected readonly open = signal(false);
   private readonly refresh = signal(0);

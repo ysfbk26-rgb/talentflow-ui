@@ -2,11 +2,13 @@ import { DecimalPipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  inject,
   booleanAttribute,
   computed,
   input,
 } from '@angular/core';
 import { AppIconComponent } from '../icon/icon.component';
+import { I18nService } from '../../../core/i18n/i18n.service';
 import { IconName } from '../icon/icons';
 
 export type KpiTone = 'primary' | 'success' | 'warning' | 'danger' | 'neutral';
@@ -33,6 +35,8 @@ export class AppKpiCardComponent {
   readonly tone = input<KpiTone>('primary');
   readonly icon = input<IconName | null>(null);
   readonly loading = input(false, { transform: booleanAttribute });
+
+  protected readonly i18n = inject(I18nService);
 
   protected readonly isNumber = computed(() => typeof this.value() === 'number');
   protected readonly trend = computed(() => {

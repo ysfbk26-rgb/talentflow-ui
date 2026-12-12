@@ -1,27 +1,27 @@
 <div class="login">
   <section class="hero" aria-hidden="true">
-    <span class="hero-badge"><app-icon name="sparkles" [size]="14" /> KLX Hackathon 2026</span>
+    <span class="hero-badge"><app-icon name="sparkles" [size]="14" /> {{ 'login.heroBadge' | t }}</span>
     <div>
-      <h2 class="hero-title">One source of truth for learning &amp; compliance.</h2>
+      <h2 class="hero-title">{{ 'login.heroTitle' | t }}</h2>
       <p class="hero-lead">
-        Imports, PIFOR compliance, approvals and IFCAM sync, all in one place for every KLX role.
+        {{ 'login.heroLead' | t }}
       </p>
       <ul class="points">
         <li>
           <span class="point-icon"><app-icon name="upload" /></span
           ><span
-            ><strong>Idempotent imports</strong>HR, IFCAM, LinkedIn Learning &amp; Pluralsight</span
+            ><strong>{{ 'login.point1Title' | t }}</strong>{{ 'login.point1Text' | t }}</span
           >
         </li>
         <li>
           <span class="point-icon"><app-icon name="shield-check" /></span
           ><span
-            ><strong>Compliance engine</strong>One KPI source for dashboards, exports and AI</span
+            ><strong>{{ 'login.point2Title' | t }}</strong>{{ 'login.point2Text' | t }}</span
           >
         </li>
         <li>
           <span class="point-icon"><app-icon name="clipboard" /></span
-          ><span><strong>Approval workflow</strong>Manager, then Training, then Finance</span>
+          ><span><strong>{{ 'login.point3Title' | t }}</strong>{{ 'login.point3Text' | t }}</span>
         </li>
       </ul>
     </div>
@@ -30,13 +30,14 @@
 
   <section class="panel">
     <div class="panel-top">
+      <app-language-switcher />
       <button
         appButton
         variant="ghost"
         size="sm"
         iconOnly
         type="button"
-        [attr.aria-label]="theme.isDark() ? 'Switch to light mode' : 'Switch to dark mode'"
+        [attr.aria-label]="(theme.isDark() ? 'shell.switchToLight' : 'shell.switchToDark') | t"
         (click)="theme.toggle()"
       >
         <app-icon [name]="theme.isDark() ? 'sun' : 'moon'" />
@@ -48,16 +49,16 @@
         <span class="mark" aria-hidden="true">TF</span>
         <div>
           <p class="eyebrow">KLX Learning Hub</p>
-          <h1 class="title">Sign in to TalentFlow</h1>
+          <h1 class="title">{{ 'login.title' | t }}</h1>
         </div>
       </div>
       <p class="text-secondary">
-        Pick the role for this session. Each session uses one role, and roles never combine.
+        {{ 'login.subtitle' | t }}
       </p>
 
       @if (sessionExpired()) {
         <div class="alert alert--info" role="status">
-          Your session has expired. Please sign in again.
+          {{ 'login.sessionExpired' | t }}
         </div>
       }
       @if (errorMessage(); as message) {
@@ -66,7 +67,7 @@
 
       <form class="stack" [formGroup]="form" (ngSubmit)="submit()" novalidate>
         <div class="field">
-          <label class="field__label" for="email">Work email</label>
+          <label class="field__label" for="email">{{ 'login.email' | t }}</label>
           <input
             id="email"
             class="input"
@@ -77,11 +78,11 @@
             [attr.aria-invalid]="showError('email')"
           />
           @if (showError('email')) {
-            <p class="field__error">Enter a valid email address.</p>
+            <p class="field__error">{{ 'login.emailInvalid' | t }}</p>
           }
         </div>
         <div class="field">
-          <label class="field__label" for="password">Password</label>
+          <label class="field__label" for="password">{{ 'login.password' | t }}</label>
           <input
             id="password"
             class="input"
@@ -91,39 +92,39 @@
             [attr.aria-invalid]="showError('password')"
           />
           @if (showError('password')) {
-            <p class="field__error">Password is required.</p>
+            <p class="field__error">{{ 'login.passwordRequired' | t }}</p>
           }
         </div>
         <fieldset class="field">
-          <legend class="field__label">Sign in as</legend>
+          <legend class="field__label">{{ 'login.signInAs' | t }}</legend>
           <div class="segmented">
             @for (role of roles; track role) {
               <label class="segmented__option">
                 <input type="radio" formControlName="role" [value]="role" />
-                <span>{{ roleLabels[role] }}</span>
+                <span>{{ ('roles.' + role) | t }}</span>
               </label>
             }
           </div>
         </fieldset>
         <button appButton type="submit" size="lg" fullWidth [loading]="submitting()">
-          Sign in
+          {{ 'login.submit' | t }}
         </button>
       </form>
 
       @if (demoAccounts.length) {
         <div class="demo">
-          <p class="demo-title"><app-icon name="sparkles" [size]="14" /> Dev demo accounts</p>
+          <p class="demo-title"><app-icon name="sparkles" [size]="14" /> {{ 'login.demoTitle' | t }}</p>
           <div class="cluster">
             @for (account of demoAccounts; track account.email) {
               @for (role of account.roles; track role) {
                 <button type="button" class="demo-chip" (click)="fillDemo(account, role)">
-                  <strong>{{ account.name }}</strong>{{ roleLabels[role] }}
+                  <strong>{{ account.name }}</strong>{{ ('roles.' + role) | t }}
                 </button>
               }
             }
           </div>
           <p class="field__hint">
-            Password is the API's DEMO_PASSWORD (dev default <code>ChangeMe-dev-only</code>).
+            {{ 'login.demoHint' | t: { password: 'ChangeMe-dev-only' } }}
           </p>
         </div>
       }

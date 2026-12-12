@@ -6,5 +6,6 @@ export const STORAGE_KEYS = {
   theme: 'tf.theme',
   session: 'tf.session',
   sidebarCollapsed: 'tf.sidebar-collapsed',
+  locale: 'talentflow.locale',
   timeMode: 'tf.time-mode',
 } as const;
