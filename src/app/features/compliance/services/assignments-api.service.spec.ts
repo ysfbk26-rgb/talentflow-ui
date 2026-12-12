@@ -48,25 +48,27 @@ describe('AssignmentsApiService', () => {
         assignmentType: 'RECOMMENDED',
       })
       .subscribe();
-    http
-      .expectOne((r) => r.method === 'POST' && r.url.endsWith('/assignments'))
-      .flush({ id: 'a1', employee: { id: 'e1', fullName: 'Ada' } });
+    const req = http.expectOne((r) => r.method === 'POST' && r.url.endsWith('/assignments'));
+    expect(req.request.method).toBe('POST');
+    req.flush({ id: 'a1', employee: { id: 'e1', fullName: 'Ada' } });
   });
 
   it('accept POST with encoded id', () => {
     service.accept('a%2F1').subscribe();
-    http
-      .expectOne(
+    const req = http.expectOne(
         (r) => r.method === 'POST' && r.url.includes('/assignments/a%252F1/accept'),
-      )
-      .flush({ id: 'a%2F1' });
+      );
+    expect(req.request.method).toBe('POST');
+    req.flush({ id: 'a%2F1' });
   });
 
   it('acceptAll POST', () => {
     service.acceptAll().subscribe();
-    http
-      .expectOne((r) => r.method === 'POST' && r.url.includes('/assignments/accept-all'))
-      .flush({ accepted: 2 });
+    const req = http.expectOne(
+      (r) => r.method === 'POST' && r.url.includes('/assignments/accept-all'),
+    );
+    expect(req.request.method).toBe('POST');
+    req.flush({ accepted: 2 });
   });
 
   it('exportObligations GET blob without paging params', () => {

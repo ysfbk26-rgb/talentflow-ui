@@ -84,8 +84,9 @@ describe('CompliancePageComponent', () => {
   }
 
   it('loads overview, obligations and business units', async () => {
-    await createAndFlushInitial();
-    http.verify();
+    const { cmp } = await createAndFlushInitial();
+    expect(cmp).toBeInstanceOf(CompliancePageComponent);
+    expect(() => http.verify()).not.toThrow();
   }, 20_000);
 
   it('switches tabs and mutates parameters', async () => {

@@ -34,6 +34,7 @@ describe('ComplianceApiService', () => {
       (r) =>
         r.method === 'GET' && r.url.includes('/compliance/employees/e%252F1/summary'),
     );
+    expect(req.request.method).toBe('GET');
     req.flush({ referenceDate: '2026-01-01', obligationCount: 0, obligations: [], learningPaths: [] });
   });
 
@@ -48,16 +49,20 @@ describe('ComplianceApiService', () => {
 
   it('piforRules GET', () => {
     service.piforRules().subscribe();
-    http
-      .expectOne((r) => r.method === 'GET' && r.url.includes('/compliance/pifor-rules'))
-      .flush([]);
+    const req = http.expectOne(
+      (r) => r.method === 'GET' && r.url.includes('/compliance/pifor-rules'),
+    );
+    expect(req.request.method).toBe('GET');
+    req.flush([]);
   });
 
   it('recompute POST', () => {
     service.recompute().subscribe();
-    http
-      .expectOne((r) => r.method === 'POST' && r.url.includes('/compliance/recompute'))
-      .flush({ obligations: 1, activeEmployees: 2, referenceDate: '2026-01-01' });
+    const req = http.expectOne(
+      (r) => r.method === 'POST' && r.url.includes('/compliance/recompute'),
+    );
+    expect(req.request.method).toBe('POST');
+    req.flush({ obligations: 1, activeEmployees: 2, referenceDate: '2026-01-01' });
   });
 
   it('kpiOverview GET with businessUnitId', () => {
@@ -69,14 +74,18 @@ describe('ComplianceApiService', () => {
 
   it('kpiByBusinessUnit GET', () => {
     service.kpiByBusinessUnit().subscribe();
-    http
-      .expectOne((r) => r.method === 'GET' && r.url.includes('/kpis/by-business-unit'))
-      .flush({ rows: [], total: null });
+    const req = http.expectOne(
+      (r) => r.method === 'GET' && r.url.includes('/kpis/by-business-unit'),
+    );
+    expect(req.request.method).toBe('GET');
+    req.flush({ rows: [], total: null });
   });
 
   it('parameters GET', () => {
     service.parameters().subscribe();
-    http.expectOne((r) => r.method === 'GET' && r.url.includes('/parameters')).flush([]);
+    const req = http.expectOne((r) => r.method === 'GET' && r.url.includes('/parameters'));
+    expect(req.request.method).toBe('GET');
+    req.flush([]);
   });
 
   it('updateParameter PUT with encoded key', () => {
@@ -90,8 +99,10 @@ describe('ComplianceApiService', () => {
 
   it('resetParameter POST', () => {
     service.resetParameter('k1').subscribe();
-    http
-      .expectOne((r) => r.method === 'POST' && r.url.includes('/parameters/k1/reset'))
-      .flush({ key: 'k1', value: '0', defaultValue: '0', valueType: 'INTEGER' });
+    const req = http.expectOne(
+      (r) => r.method === 'POST' && r.url.includes('/parameters/k1/reset'),
+    );
+    expect(req.request.method).toBe('POST');
+    req.flush({ key: 'k1', value: '0', defaultValue: '0', valueType: 'INTEGER' });
   });
 });

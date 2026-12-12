@@ -204,7 +204,10 @@ export class VoiceMicComponent {
     });
     effect(() => {
       const a = this.answer();
-      untracked(() => this.onAnswer(a));
+      untracked(() => {
+        // Fire-and-forget: onAnswer handles its own flow and must not block the effect.
+        void this.onAnswer(a);
+      });
     });
     inject(DestroyRef).onDestroy(() => {
       this.voice.abort();

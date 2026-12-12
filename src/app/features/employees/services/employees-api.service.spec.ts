@@ -28,14 +28,16 @@ describe('EmployeesApiService', () => {
 
   it('get GET with encoded id', () => {
     service.get('e%2F1').subscribe();
-    http
-      .expectOne((r) => r.method === 'GET' && r.url.includes('/employees/e%252F1'))
-      .flush({ id: 'e%2F1', fullName: 'Ada' });
+    const req = http.expectOne((r) => r.method === 'GET' && r.url.includes('/employees/e%252F1'));
+    expect(req.request.method).toBe('GET');
+    req.flush({ id: 'e%2F1', fullName: 'Ada' });
   });
 
   it('getById GET', () => {
     service.getById('e1').subscribe();
-    http.expectOne((r) => r.method === 'GET' && r.url.includes('/employees/e1')).flush({
+    const req = http.expectOne((r) => r.method === 'GET' && r.url.includes('/employees/e1'));
+    expect(req.request.method).toBe('GET');
+    req.flush({
       id: 'e1',
       fullName: 'Ada',
     });
@@ -50,9 +52,9 @@ describe('EmployeesApiService', () => {
 
   it('complianceSummary GET', () => {
     service.complianceSummary('e1').subscribe();
-    http
-      .expectOne((r) => r.url.includes('/compliance/employees/e1/summary'))
-      .flush({ referenceDate: '2026-01-01', obligationCount: 0, obligations: [], learningPaths: [] });
+    const req = http.expectOne((r) => r.url.includes('/compliance/employees/e1/summary'));
+    expect(req.request.method).toBe('GET');
+    req.flush({ referenceDate: '2026-01-01', obligationCount: 0, obligations: [], learningPaths: [] });
   });
 
   it('assignments GET', () => {
@@ -79,6 +81,8 @@ describe('EmployeesApiService', () => {
 
   it('businessUnits GET', () => {
     service.businessUnits().subscribe();
-    http.expectOne((r) => r.method === 'GET' && r.url.includes('/business-units')).flush([]);
+    const req = http.expectOne((r) => r.method === 'GET' && r.url.includes('/business-units'));
+    expect(req.request.method).toBe('GET');
+    req.flush([]);
   });
 });

@@ -105,7 +105,9 @@ describe('IfcamPageComponent', () => {
 
     call(cmp, 'onActionFilter', { target: { value: 'ADDED' } } as unknown as Event);
     await settle(fixture);
-    http.expectOne((r) => isGetChangesList(r)).flush({
+    const req1 = http.expectOne((r) => isGetChangesList(r));
+    expect(req1.request.method).toBe('GET');
+    req1.flush({
       content: [],
       page: 0,
       size: 20,
@@ -114,16 +116,20 @@ describe('IfcamPageComponent', () => {
     });
 
     call(cmp, 'runSync');
-    http.expectOne((r) => r.method === 'POST' && r.url.endsWith('/ifcam/sync-runs')).flush(RUN);
+    const req2 = http.expectOne((r) => r.method === 'POST' && r.url.endsWith('/ifcam/sync-runs'));
+    expect(req2.request.method).toBe('POST');
+    req2.flush(RUN);
     await settle(fixture);
     await flushWithRun(fixture);
 
     call(cmp, 'applyMovements');
-    http
-      .expectOne((r) => r.method === 'POST' && r.url.endsWith('/movements/apply'))
-      .flush({ applied: 2, alreadyApplied: 0, notDue: 0, failed: 0 });
+    const req3 = http.expectOne((r) => r.method === 'POST' && r.url.endsWith('/movements/apply'));
+    expect(req3.request.method).toBe('POST');
+    req3.flush({ applied: 2, alreadyApplied: 0, notDue: 0, failed: 0 });
     await settle(fixture);
-    http.expectOne((r) => r.url.endsWith('/movements')).flush([]);
+    const req4 = http.expectOne((r) => r.url.endsWith('/movements'));
+    expect(req4.request.method).toBe('GET');
+    req4.flush([]);
     await flushWithRun(fixture);
 
     for (const req of http.match(
@@ -141,23 +147,23 @@ describe('IfcamPageComponent', () => {
     }
     await settle(fixture);
     call(cmp, 'download', 'directory');
-    http
-      .expectOne((r) => r.url.includes('/ifcam/sync-runs/run1/directory.csv'))
-      .flush(new Blob(['csv'], { type: 'text/csv' }));
+    const req5 = http.expectOne((r) => r.url.includes('/ifcam/sync-runs/run1/directory.csv'));
+    expect(req5.request.method).toBe('GET');
+    req5.flush(new Blob(['csv'], { type: 'text/csv' }));
 
     call(cmp, 'setTab', 'movements');
     await settle(fixture);
     call(cmp, 'applyMovements');
-    http
-      .expectOne((r) => r.method === 'POST' && r.url.endsWith('/movements/apply'))
-      .flush({ applied: 0, alreadyApplied: 1, notDue: 2, failed: 1 });
+    const req6 = http.expectOne((r) => r.method === 'POST' && r.url.endsWith('/movements/apply'));
+    expect(req6.request.method).toBe('POST');
+    req6.flush({ applied: 0, alreadyApplied: 1, notDue: 2, failed: 1 });
     await settle(fixture);
     await flushWithRun(fixture);
 
     call(cmp, 'runSync');
-    http
-      .expectOne((r) => r.method === 'POST' && r.url.endsWith('/ifcam/sync-runs'))
-      .flush({ title: 'Busy', detail: 'Sync running', status: 400 }, { status: 400, statusText: 'Bad Request' });
-    http.verify();
+    const req7 = http.expectOne((r) => r.method === 'POST' && r.url.endsWith('/ifcam/sync-runs'));
+    expect(req7.request.method).toBe('POST');
+    req7.flush({ title: 'Busy', detail: 'Sync running', status: 400 }, { status: 400, statusText: 'Bad Request' });
+    expect(() => http.verify()).not.toThrow();
   }, 15_000);
 });

@@ -36,12 +36,16 @@ describe('AuditApiService', () => {
 
   it('lists events', () => {
     service.events({ page: 0, size: 20 }).subscribe();
-    http.expectOne((r) => r.url.endsWith('/audit/events')).flush(PAGE);
+    const req = http.expectOne((r) => r.url.endsWith('/audit/events'));
+    expect(req.request.method).toBe('GET');
+    req.flush(PAGE);
   });
 
   it('gets event detail', () => {
     service.event('ev1').subscribe();
-    http.expectOne((r) => r.url.endsWith('/audit/events/ev1')).flush({
+    const req = http.expectOne((r) => r.url.endsWith('/audit/events/ev1'));
+    expect(req.request.method).toBe('GET');
+    req.flush({
       event: EVENT,
       beforeJson: null,
       afterJson: '{"name":"Ada"}',

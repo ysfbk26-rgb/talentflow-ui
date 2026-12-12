@@ -77,7 +77,9 @@ describe('RequestsApiService', () => {
     service
       .decide('r1', { decision: 'APPROVED', comment: 'OK' })
       .subscribe((r) => expect(r.state).toBe('PENDING'));
-    const req = http.expectOne((r) => r.method === 'POST' && r.url.endsWith('/requests/r1/decisions'));
+    const req = http.expectOne(
+      (r) => r.method === 'POST' && r.url.endsWith('/requests/r1/decisions'),
+    );
     req.flush(REQUEST);
   });
 
@@ -99,6 +101,7 @@ describe('RequestsApiService', () => {
   it('updates an approver', () => {
     service.updateApprover('FINANCE', { email: 'fin@example.invalid' }).subscribe();
     const req = http.expectOne((r) => r.method === 'PUT' && r.url.endsWith('/approvers/FINANCE'));
+    expect(req.request.method).toBe('PUT');
     req.flush([]);
   });
 });
