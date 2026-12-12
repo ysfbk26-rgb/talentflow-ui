@@ -147,6 +147,43 @@ describe('FuturePageComponent', () => {
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('Rule-based brief');
   });
 
+  it('explains a risk score on Why? and closes it again', async () => {
+    const { fixture, cmp } = await createLoaded();
+    const risk = MOCK_FORESIGHT.risks[0];
+    const host = cmp as unknown as { toggleWhy(r: EmployeeRiskDto): void; whyOpen(): string | null };
+    host.toggleWhy(risk);
+    const ANSWER_TEXT = 'The deadline is close and little is done.';
+    http
+      .expectOne((r) => r.url.endsWith('/ai/foresight/why/' + risk.employeeId))
+      .flush({
+          interactionId: 'x',
+          question: 'q',
+          answer: ANSWER_TEXT,
+          refused: false,
+          refusalReason: null,
+          intent: 'INTENT',
+          scope: 'TEAM',
+          referenceDate: '2026-06-30',
+          missingDataNoted: false,
+          citations: [],
+          askedAt: '2026-06-30T10:00:00Z',
+          grounding: {
+            engine: 'CLAUDE',
+            model: 'claude-sonnet-5-5',
+            facts: [],
+            citedFactIds: ['F1'],
+            unverifiedNumbers: [],
+            fallbackReason: null,
+          },
+        });
+    await settle(fixture);
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain(ANSWER_TEXT);
+    host.toggleWhy(risk);
+    expect(host.whyOpen()).toBeNull();
+    host.toggleWhy(risk);
+    http.expectNone((r) => r.url.includes('/ai/foresight/why/'));
+  });
+
   it('filters risks and pages more rows', async () => {
     const { fixture, cmp } = await createLoaded();
     const sig = fixture.componentInstance as unknown as FutureSignals;

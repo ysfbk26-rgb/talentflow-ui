@@ -7,7 +7,43 @@
         <strong>{{ kpi()?.referenceDate ?? '-' }}</strong>.
       </p>
     </div>
+    @if (canSummarize()) {
+      <div class="page-header__actions">
+        <button type="button" appButton variant="primary" [loading]="summarizing()" (click)="summarize()">
+          <app-icon name="sparkles" [size]="16" />
+          {{ (summary() ? 'dashboard.summary.again' : 'dashboard.summary.button') | t }}
+        </button>
+      </div>
+    }
   </header>
+
+  @if (summary() || summaryFailed()) {
+    <app-card
+      class="dashboard-section"
+      [title]="'dashboard.summary.title' | t"
+      [subtitle]="'dashboard.summary.subtitle' | t"
+      [padded]="false"
+    >
+      @if (summary()) {
+        <button card-actions type="button" appButton variant="ghost" size="sm" (click)="copySummary()">
+          {{ (copied() ? 'dashboard.summary.copied' : 'dashboard.summary.copy') | t }}
+        </button>
+      }
+      @if (summary(); as s) {
+        <div class="exec" aria-live="polite">
+          @for (line of summaryLines(); track $index) {
+            <p class="exec__line">
+              <span class="exec__label">{{ line.label }}</span>
+              <span>{{ line.text }}</span>
+            </p>
+          }
+          <app-how-i-know [answer]="s" />
+        </div>
+      } @else {
+        <p class="exec__error">{{ 'dashboard.summary.error' | t }}</p>
+      }
+    </app-card>
+  }
 
   <section class="grid grid--kpis" [attr.aria-label]="'dashboard.keyFigures' | t">
     @if (canSeeDirectory()) {

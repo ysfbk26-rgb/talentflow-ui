@@ -93,6 +93,11 @@ export class FuturePageComponent {
   protected readonly asking = signal(false);
   protected readonly answer = signal<AiAnswerDto | null>(null);
 
+  /** "Why?" on risk rows: which row is open, which is loading, and the explanations fetched so far. */
+  protected readonly whyOpen = signal<string | null>(null);
+  protected readonly whyLoading = signal<string | null>(null);
+  protected readonly whyAnswers = signal<Readonly<Record<string, AiAnswerDto>>>({});
+
   protected readonly filter = signal<Filter>('ALL');
   protected readonly limit = signal(PAGE);
   protected readonly highlight = signal(false);
@@ -195,6 +200,29 @@ export class FuturePageComponent {
   protected briefAction(): string | null {
     const a = this.data()?.nextAction;
     return a && a.actionKind !== 'NONE' ? a.actionLabel : null;
+  }
+
+  /** Opens (or closes) the plain-words explanation of one person's score; fetched once per person. */
+  protected toggleWhy(r: EmployeeRiskDto): void {
+    const id = r.employeeId;
+    if (this.whyOpen() === id) {
+      this.whyOpen.set(null);
+      return;
+    }
+    this.whyOpen.set(id);
+    if (this.whyAnswers()[id] || this.whyLoading() === id) return;
+    this.whyLoading.set(id);
+    this.api.why(id).subscribe({
+      next: (a) => {
+        this.whyAnswers.update((m) => ({ ...m, [id]: a }));
+        this.whyLoading.set(null);
+      },
+      error: () => {
+        this.whyLoading.set(null);
+        this.whyOpen.set(null);
+        this.toasts.error('This score could not be explained', 'Please try again.');
+      },
+    });
   }
 
   protected back(): void {

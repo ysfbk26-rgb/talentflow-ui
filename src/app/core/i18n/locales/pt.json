@@ -299,6 +299,15 @@
     "statusLanguage": {
       "title": "Linguagem de estados",
       "subtitle": "Um token semântico por estado, em ambos os temas"
+    },
+    "summary": {
+      "button": "Resumo executivo",
+      "again": "Atualizar resumo",
+      "title": "Resumo executivo",
+      "subtitle": "Conformidade, riscos e ações recomendadas em três linhas, escritas a partir dos números do TalentFlow.",
+      "copy": "Copiar",
+      "copied": "Copiado",
+      "error": "Não foi possível gerar o resumo. Tente novamente."
     }
   },
   "catalogue": {

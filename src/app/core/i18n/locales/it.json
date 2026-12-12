@@ -299,6 +299,15 @@
     "statusLanguage": {
       "title": "Linguaggio degli stati",
       "subtitle": "Un token semantico per stato, in entrambi i temi"
+    },
+    "summary": {
+      "button": "Sintesi esecutiva",
+      "again": "Aggiorna sintesi",
+      "title": "Sintesi esecutiva",
+      "subtitle": "Conformità, rischi e azioni consigliate in tre righe, scritte dai dati di TalentFlow.",
+      "copy": "Copia",
+      "copied": "Copiato",
+      "error": "Impossibile generare la sintesi. Riprova."
     }
   },
   "catalogue": {

@@ -1019,6 +1019,54 @@
   background: color-mix(in srgb, var(--lvl) 12%, transparent);
 }
 
+.why-btn {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--f-ink-2);
+  cursor: pointer;
+  border: 1px solid color-mix(in srgb, var(--f-cyan) 40%, transparent);
+  background: color-mix(in srgb, var(--f-cyan) 8%, transparent);
+  transition: background 160ms ease, color 160ms ease;
+
+  &:hover,
+  &--on {
+    color: var(--f-cyan);
+    background: color-mix(in srgb, var(--f-cyan) 18%, transparent);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--f-cyan);
+    outline-offset: 2px;
+  }
+}
+
+.why {
+  margin-top: 0.75rem;
+  padding: 0.85rem 1rem;
+  border-radius: 1rem;
+  border: 1px solid color-mix(in srgb, var(--f-cyan) 30%, transparent);
+  background: color-mix(in srgb, var(--f-cyan) 6%, transparent);
+  animation: f-rise 320ms ease-out both;
+}
+
+.why__text {
+  margin: 0;
+  line-height: 1.55;
+  color: var(--f-ink);
+
+  &--wait {
+    color: var(--f-ink-2);
+    font-style: italic;
+  }
+}
+
 .risk__driver {
   margin: 0.75rem 0 0.4rem;
   display: grid;

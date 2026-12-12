@@ -42,6 +42,13 @@ describe('ForesightApiService', () => {
     });
   });
 
+  it('GET why and executive summary', () => {
+    service.why('e 1').subscribe();
+    expect(http.expectOne(`${base}/ai/foresight/why/e%201`).request.method).toBe('GET');
+    service.executiveSummary().subscribe();
+    expect(http.expectOne(`${base}/ai/foresight/executive-summary`).request.method).toBe('GET');
+  });
+
   it('GET timeline', () => {
     service.timeline().subscribe((d) => expect(d.points.length).toBeGreaterThan(0));
     const req = http.expectOne(`${base}/ai/foresight/timeline`);

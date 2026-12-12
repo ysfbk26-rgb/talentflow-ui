@@ -1,4 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { HowIKnowComponent } from '../../ai-assistant/components/how-i-know.component';
+import type { AiAnswerDto } from '../../ai-assistant/models/ai.models';
+import { ForesightApiService } from '../../future/services/foresight-api.service';
 import {
   RemindDialogComponent,
   RemindTarget,
@@ -45,12 +48,21 @@ import { formatHours, formatRate } from '../../compliance/utils/kpi-format';
     AppIconComponent,
     AppKpiCardComponent,
     AppStatusPillComponent,
+    HowIKnowComponent,
     RemindDialogComponent,
     TranslatePipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './dashboard-page.component.html',
-  styles: ['.dashboard-section { display: block; margin-bottom: var(--space-6); }'],
+  styles: [
+    '.dashboard-section { display: block; margin-bottom: var(--space-6); }',
+    '.exec { display: grid; gap: var(--space-3); padding: var(--space-5); }',
+    '.exec__line { display: grid; grid-template-columns: 7.5rem 1fr; gap: var(--space-3); margin: 0; line-height: 1.5; }',
+    '.exec__label { font-weight: var(--font-weight-semibold, 600); color: var(--text-secondary); }',
+    '.exec__error { padding: var(--space-5); margin: 0; color: var(--text-secondary); }',
+    '.exec app-how-i-know { margin-top: var(--space-2); }',
+    '@media (max-width: 640px) { .exec__line { grid-template-columns: 1fr; gap: 0; } }',
+  ],
 })
 export class DashboardPageComponent {
   protected readonly auth = inject(AuthService);
@@ -59,6 +71,24 @@ export class DashboardPageComponent {
   private readonly catalogueApi = inject(CatalogueApiService);
   private readonly importsApi = inject(ImportsApiService);
   private readonly complianceApi = inject(ComplianceApiService);
+  private readonly foresightApi = inject(ForesightApiService);
+
+  /** Executive summary: three lines written by Claude from the KPI and forecast facts (rule-based as fallback). */
+  protected readonly canSummarize = computed(() => this.auth.hasRole('MANAGER', 'TRAINING', 'FINANCE'));
+  protected readonly summary = signal<AiAnswerDto | null>(null);
+  protected readonly summarizing = signal(false);
+  protected readonly summaryFailed = signal(false);
+  protected readonly copied = signal(false);
+  protected readonly summaryLines = computed(() =>
+    (this.summary()?.answer ?? '')
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter((l) => l.length > 0)
+      .map((l) => {
+        const m = /^([^:]{3,24}):\s*(.+)$/.exec(l);
+        return m ? { label: m[1], text: m[2] } : { label: '', text: l };
+      }),
+  );
 
   protected readonly isOrgWide = computed(() => this.auth.hasRole('TRAINING', 'FINANCE'));
   protected readonly isManager = computed(() => this.auth.hasRole('MANAGER'));
@@ -178,6 +208,31 @@ export class DashboardPageComponent {
       ? this.i18n.t('dashboard.greetingNamed', { greeting: part, name: first })
       : part;
   });
+
+  protected summarize(): void {
+    if (this.summarizing()) return;
+    this.summarizing.set(true);
+    this.summaryFailed.set(false);
+    this.foresightApi.executiveSummary().subscribe({
+      next: (s) => {
+        this.summary.set(s);
+        this.summarizing.set(false);
+      },
+      error: () => {
+        this.summarizing.set(false);
+        this.summaryFailed.set(true);
+      },
+    });
+  }
+
+  protected copySummary(): void {
+    const text = this.summary()?.answer;
+    if (!text || typeof navigator === 'undefined' || !navigator.clipboard) return;
+    void navigator.clipboard.writeText(text).then(() => {
+      this.copied.set(true);
+      setTimeout(() => this.copied.set(false), 2000);
+    });
+  }
 
   protected readonly providerLabels = PROVIDER_LABELS;
   protected readonly providerTones = PROVIDER_TONES;
